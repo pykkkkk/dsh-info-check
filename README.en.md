@@ -103,6 +103,8 @@ If a key boundary (region, scope, data, acceptance rule, budget) must change dur
 
 The card uses the existing `PanelShell` and button components and supports a countdown. If the user does not answer, closes the card, or it times out, the tool returns `timeout/cancelled` and the agent continues with its own understanding. Every choice or opinion is written to the task ledger timeline and shown in the Task archive.
 
+A situation-alignment card is a pause inside the task, not a terminal response. After the user answers or confirms a boundary change, the agent continues the current task and moves to the next step; it ends only when the task is genuinely complete or the user pauses/ends it.
+
 ## Desktop reminders
 
 On Windows, a system notification appears in the bottom-right corner when a plugin confirmation card opens:

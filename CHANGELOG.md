@@ -3,6 +3,10 @@
 All notable user-facing changes are documented here. DSH compatibility is
 pinned by `engines.dsh`.
 
+## Unreleased
+
+- Situation alignment answers, including boundary confirmations, are treated as a pause inside the task rather than a terminal response; the agent is instructed to continue execution and only end when the task is genuinely complete or the user pauses.
+
 ## 0.3.3 — 2026-11-27
 
 - Budget execution uses a conversation-header icon that toggles a floating chart window anchored left of the sidebar, so it does not cover the task archive.

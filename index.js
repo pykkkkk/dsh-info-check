@@ -169,6 +169,7 @@ function defaultPolicy(settings) {
 6. **预算签约**：只有第 2 轮用户确认后才算签约。**预算未签约时不得开始执行、不得调用 \`accept_milestone\`。** 卡片的倒计时结束或点击 X 均不视为签约。
 7. **里程碑执行与验收**：每完成一个里程碑的文件/脚本后，立即调用 \`accept_milestone\` 验收**当前这一个**里程碑；验收必须提交至少一个本里程碑实际新增或修改的文件/脚本（files），且必须在上一里程碑验收之后更新。验收通过后可以继续同一轮，不需要中断对话；但下一个里程碑的文件必须在这之后修改。计划确认后里程碑数量锁定。
    执行中如遇到问题或决策拿不准，可随时调用 \`situation_check\` 发“情况对接”卡片：当前问题只读、列出 agent 建议、用户填写意见；动作会记入台账时间线。倒计时结束或用户关闭时，按 agent 自己的理解继续执行。
+   **情况对接卡是过程中的暂停点，不是任务终点。** 用户在卡片回答或确认边界修改后，必须继续当前任务，继续执行或进入下一步验收；不得以总结、收尾或结束对话来响应。只有任务真正完成，或用户明确选择暂停/结束时才可结束。
    **关键边界（地区、范围、数据、验收口径、预算）不得自行放宽或改变。** 一旦需要变化，必须先调用 \`situation_check\`，传 \`kind=boundary\`，说明原约束、拟变化和影响，并取得用户回答通过；超时或关闭不算通过。\`accept_milestone\` 必须提交 \`boundary.changed\`；若为 true，工具会检查本轮是否已有 answered 的 boundary 情况对接，否则拒绝验收。
    设置中开启监理子 Agent 后，每次 \`accept_milestone\` 会先启动独立监理，按合同审查当前里程碑和证据。监理返回三种信号：
    - \`accept\`：直接弹出验收卡；
@@ -1589,7 +1590,8 @@ export function apply(ctx, config = {}) {
       description: '在执行中遇到不确定的问题时，随时向用户发起“情况对接”卡片：只读当前问题、agent 的多个建议、用户意见输入框。'
         + '这不是固定阶段确认，可以在任意插件/skill/里程碑执行中调用。'
         + '关键边界（地区、范围、数据、验收口径、预算）发生变化时，必须用 kind=boundary，并在取得用户回答后再提交验收。'
-        + '用户选择或填写后返回其意见；倒计时结束或关闭卡片时返回 timeout/cancelled，并让 agent 按自己的理解继续执行。'
+        + '用户选择或填写后返回其意见；边界确认是过程暂停点，不是任务终点，返回后继续当前任务，不要结束对话。'
+        + '倒计时结束或关闭卡片时返回 timeout/cancelled，并让 agent 按自己的理解继续执行。'
         + '卡片行动会写入任务台账时间线。',
       parameters: {
         type: 'object',
@@ -1623,6 +1625,7 @@ export function apply(ctx, config = {}) {
             proceed: { type: 'boolean' },
             selected: { type: 'array', items: { type: 'string' } },
             opinion: { type: 'string' },
+            nextAction: { type: 'string' },
           },
           required: ['decision', 'proceed', 'selected', 'opinion'],
         },
@@ -1693,7 +1696,7 @@ export function apply(ctx, config = {}) {
         await ledger.append(agent.session, `情况对接：${questionText}\n选择：${selected.join('、') || '无'}\n意见：${opinion || '无'}`, {
           type: 'situation', decision: 'answered', selected, opinion,
         }).catch(() => {})
-        return { decision: 'answered', proceed: true, selected, opinion }
+        return { decision: 'answered', proceed: true, selected, opinion, nextAction: 'continue-current-task' }
       },
       presentCall(args) {
         return {
@@ -1781,6 +1784,29 @@ export function apply(ctx, config = {}) {
       clearTimeout(timer)
     }
   }), 'dsh-info-check: tool timeout guard')
+
+  // A situation card is a pause, not the end of a task. Append a synthetic
+  // next-step user context after an answered card so the model cannot simply
+  // stop at the confirmation boundary.
+  ctx.effect(() => ctx.on('tools/post-execute', async (exec, result, next) => {
+    const downstream = await next()
+    if (exec.name !== 'situation_check' || result?.isError === true) return downstream
+    const value = result?.value
+    if (value?.decision !== 'answered') return downstream
+    const message = {
+      id: crypto.randomUUID(),
+      role: 'user',
+      content: [{
+        type: 'text',
+        text: '情况对接已确认。请继续当前任务：先完成这次边界调整，再继续未完成的里程碑或进入下一验收；不要把这次确认当作任务结束。',
+      }],
+      source: { kind: 'user' },
+    }
+    return {
+      ...downstream,
+      additionalContexts: [...(downstream.additionalContexts ?? []), message],
+    }
+  }), 'dsh-info-check: continue after situation')
 
   // Background bash jobs are outside a tool call's awaited lifetime. Watch the
   // job registry directly and kill a job that exceeds the same wall-clock limit.
