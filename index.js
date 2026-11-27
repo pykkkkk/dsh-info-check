@@ -1766,6 +1766,7 @@ export function apply(ctx, config = {}) {
   const timeoutExcluded = new Set([
     'info_check', 'confirm_budget', 'review_budget', 'accept_milestone',
     'confirm_delivery', 'settle_budget', 'situation_check', 'forecast_budget',
+    'subagent', 'subagent_fork', 'workflow', 'plugin_manager',
   ])
   ctx.effect(() => ctx.on('tools/execute', async (exec, next) => {
     if (timeoutExcluded.has(exec.name)) return next()
