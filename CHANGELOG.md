@@ -5,6 +5,8 @@ pinned by `engines.dsh`.
 
 ## Unreleased
 
+- Task archive entries now show a short task title. info_check accepts an optional title; older tasks fall back to a cleaned, truncated first goal line.
+
 - Settlement and budget reviews now require the live usage-billing measurement and use the task delta from the signed baseline; they fail closed instead of accepting a planned amount when measurement is unavailable.
 - Added a `tools/pre-execute` guard that requires a fresh `record_action_evidence` entry before every material operation, so one milestone summary cannot authorize multiple actions.
 - `/dsh-info-check status` now reports the effective supervisor and audit switches for diagnosing stale plugin configuration.

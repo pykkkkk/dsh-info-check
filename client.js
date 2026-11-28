@@ -3437,10 +3437,13 @@ window.__ModuleLoader__.load({
           return sections
         }
         const titleFor = (contract) => {
+          const stored = typeof contract?.taskTitle === 'string' ? contract.taskTitle.trim() : ''
+          if (stored !== '') return stored
           const sections = parseSections(contract?.taskBook)
           const goal = sections.find(section => section.label === '项目目标')
           const firstLine = goal?.body.split('\n').map(line => line.trim()).find(line => line !== '')
-          return firstLine ?? contract?.initial?.milestones?.[0]?.title ?? t('contract.unnamed')
+          const fallback = firstLine ?? contract?.initial?.milestones?.[0]?.title ?? t('contract.unnamed')
+          return String(fallback).replace(/^\d+[.、]\s*/, '').replace(/\s+/g, ' ').slice(0, 40)
         }
         const taskNumberFor = (contract) => {
           if (typeof contract?.taskNumber === 'string' && contract.taskNumber !== '') return contract.taskNumber

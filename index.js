@@ -404,6 +404,7 @@ function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, budgetS
       type: 'object',
       additionalProperties: false,
       properties: {
+        title: { type: 'string', description: '可选：给任务档案用的简短标题，建议 8–24 个字。' },
         understanding: { type: 'string', description: '用 1. 2. 3. 分点复述你理解的目标；每点单独一行。' },
         questions: {
           type: 'array',
@@ -517,7 +518,7 @@ function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, budgetS
         }))
         await ledger.startTask(agent.session)
         await budgetStore.begin(agent.session)
-        await budgetStore.saveTaskBook(agent.session, detail)
+        await budgetStore.saveTaskBook(agent.session, detail, brief.title)
         ledger.setPlan(agent.session, brief.milestones.map(item => item.id))
         return { confirmed: true, reason: 'skipped', edited_brief: detail, answers: [] }
       }
@@ -536,7 +537,7 @@ function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, budgetS
       }))
       await ledger.startTask(agent.session)
       await budgetStore.begin(agent.session)
-      await budgetStore.saveTaskBook(agent.session, outcome.editedBrief)
+      await budgetStore.saveTaskBook(agent.session, outcome.editedBrief, brief.title)
       const editedMilestones = parseMilestonesFromBrief(outcome.editedBrief)
       ledger.setPlan(agent.session, (editedMilestones.length > 0 ? editedMilestones : brief.milestones).map(item => item.id))
       return {

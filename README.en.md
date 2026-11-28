@@ -16,7 +16,7 @@ dsh-info-check adds four confirmation points to the workflow, so you can review 
 ## Quick start
 
 1. Install `dsh-info-check@0.3.3` from the DSH plugin page, or run `npm install dsh-info-check@0.3.3`.
-2. Reload the plugin and turn on **Information check** in the current conversation, or run `/dsh-info-check on`.
+2. Reload the plugin and turn on **Info checker** in the current conversation, or run `/dsh-info-check on`.
 3. Give the agent a task. It will present a task book, a budget plan, per-milestone acceptance, and finally delivery and settlement.
 
 ## Who it's for
@@ -27,6 +27,27 @@ dsh-info-check adds four confirmation points to the workflow, so you can review 
 
 It does not replace model capability and does not guarantee success. It makes **scope, quality, cost, and process evidence** visible.
 
+## Contents
+
+- [Quick start](#quick-start)
+- [Who it's for](#who-its-for)
+- [At a glance](#at-a-glance)
+- [Task archive page](#task-archive-page)
+- [Install](#install)
+- [Project workflow](#project-workflow)
+- [Privacy](#privacy)
+- [License](#license)
+
+## At a glance
+
+| Capability | What it does |
+| --- | --- |
+| Task book | Confirms objective, acceptance criteria, out-of-scope items, and milestones before execution. |
+| Budget | Forecasts from token rates, signs after two rounds, reviews per milestone, and settles against measured usage. |
+| Acceptance | Requires files and evidence for each milestone before the next step. |
+| Supervisor / audit | Optional independent subagents check completion and numbers against the contract. |
+| Action evidence | Records source, clause, and operation before every material action for later review. |
+
 ## Task archive page
 
 ![Task archive: ledger view](docs/screenshots/11-task-archive.png)
@@ -34,6 +55,7 @@ It does not replace model capability and does not guarantee success. It makes **
 After the budget plan is confirmed, the sidebar gains a **Task archive** entry. Each task appears as a collapsible item; click it to expand:
 
 - project objective;
+- task title: info_check may provide an 8–24 character title; otherwise the first goal sentence is shortened automatically;
 - quality requirements;
 - scope boundaries;
 - milestone budget table;
@@ -191,7 +213,7 @@ Or use npm:
 npm install dsh-info-check@0.3.3
 ```
 
-Refresh the page after installing. A small underlined **需求核对** switch will appear next to the agent preset.
+Refresh the page after installing. A small underlined **Info checker** switch will appear next to the agent preset.
 
 Built for DSH `0.2.x`; currently tested with `0.2.2-rc.5`.
 
@@ -264,7 +286,7 @@ Before the final result, the agent explains how complete it is, what it delivers
 
 ## Switch and settings
 
-The **需求核对** switch next to the title only affects the current conversation.
+The **Info checker** switch next to the title only affects the current conversation.
 
 Click the underlined words to open settings. It has two tabs:
 
@@ -312,6 +334,49 @@ Every three completed tasks, the plugin updates `.dsh-info-check/quality-standar
 Budget settlements also accumulate into `.dsh-info-check/budget-standard.md`, updated every three settlements for later quotes; the manual section is preserved.
 
 Retrospectives and the quality standard stay in the current workspace; nothing is uploaded or sent over the network.
+
+## Minimal example
+
+```text
+You: create a test file in this directory, modify it once, then delete it.
+
+Agent: presents a task book with three milestones
+You: confirm the task book
+
+Agent: presents the budget plan
+You: confirm two rounds
+
+Agent: execute m1 -> acceptance -> budget review
+Agent: execute m2 -> acceptance -> budget review
+Agent: execute m3 -> acceptance -> budget review
+
+Agent: delivery confirmation -> budget settlement
+```
+
+Each milestone submits at least one real file with its path and verification
+evidence. Budget is the plan; settlement uses the measured usage-billing task
+cost.
+
+## FAQ
+
+**Q: The plugin is on, but the component is off.**  
+A: Plugin loading and per-conversation enablement are separate. Turn on
+**Info checker**, or run `/dsh-info-check on`; use
+`/dsh-info-check status` to see the current state.
+
+**Q: Why did the supervisor or audit not appear?**  
+A: Both are off by default and must be enabled in settings. Run
+`/dsh-info-check status` to see the effective switches. If the switch does not
+change immediately, reload the plugin; restart DSH if it still does not apply.
+
+**Q: Why is settlement different from the budget plan?**  
+A: The plan is an estimate; settlement reads the actual task cost from
+usage-billing. If measurement is unavailable, the current version refuses to
+settle instead of falling back to the planned amount.
+
+**Q: Why are there many action-evidence entries?**  
+A: Every material operation needs its own entry. Multiple file or command
+operations in one milestone produce multiple entries.
 
 ## Privacy
 

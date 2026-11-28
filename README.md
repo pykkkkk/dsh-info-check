@@ -29,6 +29,27 @@ Agent 接到任务后直接进入执行，理解偏差往往到交付时才暴�
 
 它不替代模型能力，也不保证任务一定成功；它负责把**范围、质量、成本和过程证据**摆到台面上。
 
+## 目录 / Contents
+
+- [快速开始](#快速开始--quick-start)
+- [适合谁](#适合谁--who-its-for)
+- [核心能力](#核心能力--at-a-glance)
+- [任务档案页面](#任务档案页面)
+- [安装](#install--安装)
+- [工程项目流程](#工程项目流程)
+- [限制与隐私](#隐私)
+- [许可证](#license--许可证)
+
+## 核心能力 / At a glance
+
+| 能力 | 作用 |
+| --- | --- |
+| 任务书 | 先确认目标、完成标准、范围外和里程碑，再开始执行。 |
+| 预算 | 按 token 单价预测，两轮确认后签约，按里程碑审核和结算。 |
+| 验收 | 每个里程碑提交文件与验证证据，通过后才进入下一步。 |
+| 监理 / 审计 | 可选的独立子 agent，检查完成内容和数字是否与合同一致。 |
+| 行动依据 | 每个实质操作前记录来源、条款和对应操作，供回看与审计。 |
+
 ## 任务档案页面
 
 ![任务档案：台账视图](docs/screenshots/11-task-archive.png)
@@ -36,6 +57,7 @@ Agent 接到任务后直接进入执行，理解偏差往往到交付时才暴�
 预算方案确认后，侧边栏会增加 **任务档案** 入口。页面把每个任务显示为一个可折叠条目，点击条目展开：
 
 - 项目目标；
+- 任务标题：info_check 可传 8–24 字短标题；未提供时自动取项目目标首句并截断；
 - 质量要求；
 - 范围边界；
 - 里程碑预算表；
@@ -157,9 +179,9 @@ Agent 接到任务后直接进入执行，理解偏差往往到交付时才暴�
 
 ## 界面预览
 
-| 需求核对 | 方案确认 |
+| 信息核对 | 方案确认 |
 |---|---|
-| [![需求核对](docs/screenshots/01-intent-check.png)](docs/screenshots/01-intent-check.png) | [![方案确认](docs/screenshots/02-plan-confirmation.png)](docs/screenshots/02-plan-confirmation.png) |
+| [![信息核对](docs/screenshots/01-intent-check.png)](docs/screenshots/01-intent-check.png) | [![方案确认](docs/screenshots/02-plan-confirmation.png)](docs/screenshots/02-plan-confirmation.png) |
 | **里程碑验收** | **交付确认** |
 | [![里程碑验收](docs/screenshots/03-milestone-acceptance.png)](docs/screenshots/03-milestone-acceptance.png) | [![交付确认](docs/screenshots/04-delivery-confirmation.png)](docs/screenshots/04-delivery-confirmation.png) |
 
@@ -193,7 +215,7 @@ dsh-info-check
 npm install dsh-info-check@0.3.3
 ```
 
-安装后刷新页面。标题旁会出现一个带下划线的 **需求核对** 开关。
+安装后刷新页面。标题旁会出现一个带下划线的 **信息核对** 开关。
 
 适用于 DSH `0.2.x`，当前验证版本为 `0.2.2-rc.5`。
 
@@ -264,7 +286,7 @@ node scripts/self-check.mjs
 
 ## 开关和设置
 
-标题旁的 **需求核对** 开关只影响当前对话。
+标题旁的 **信息核对** 开关只影响当前对话。
 
 点击下划线文字可以打开设置。设置分为两个标签：
 
@@ -312,6 +334,40 @@ node scripts/self-check.mjs
 预算结算也会累计到 `.dsh-info-check/budget-standard.md`，每 3 次结算更新一次，用于后续报价参考；手工补充区域同样保留。
 
 复盘和质量标准都只保存在当前工作区，不会联网或上传。
+
+## 一个最小任务示例 / Example
+
+```text
+你：在当前目录创建一个测试文件，修改一次，再删除它。
+
+Agent：先给任务书（3 个里程碑）
+你：确认任务书
+
+Agent：给出预算方案
+你：确认两轮预算
+
+Agent：执行 m1 → 验收 → 预算审核
+Agent：执行 m2 → 验收 → 预算审核
+Agent：执行 m3 → 验收 → 预算审核
+
+Agent：交付确认 → 预算结算
+```
+
+每个里程碑至少提交一个实际文件，并在验收卡里附上路径和验证证据。预算是计划，结算使用 usage-billing 的实际任务费用。
+
+## 常见问题 / FAQ
+
+**Q：插件已开启，但界面里的组件是关闭的？**  
+A：插件加载和当前对话启用是两层状态。点击“信息核对”开关，或执行 `/dsh-info-check on`；用 `/dsh-info-check status` 查看当前状态。
+
+**Q：监理或审计没有出现？**  
+A：两者默认关闭，需要在设置中开启；执行 `/dsh-info-check status` 会显示当前生效的监理、审计开关。若开关没有立即变化，先重新加载插件；仍不生效再重启 DSH。
+
+**Q：结算金额和预算方案不一致？**  
+A：预算是计划值；结算应读取 usage-billing 的实际任务费用。读不到实际费用时，当前版本会拒绝结算，而不是回退到计划金额。
+
+**Q：行动依据为什么有很多条？**  
+A：每个实质操作前都应记录一条；一个里程碑有多次文件或命令操作，就会有多条记录。
 
 ## 隐私
 
