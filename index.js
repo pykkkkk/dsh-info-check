@@ -38,6 +38,7 @@ import {
 import { createForecastBudgetTool } from './lib/forecast-tool.js'
 import { notifyDialog, listNotifications } from './lib/notify.js'
 import { auditBeforeCard, auditNote, supervisorAuditFocus } from './lib/audit.js'
+import { createActionEvidenceTool } from './action-evidence.js'
 import { superviseAcceptance, supervisorNote } from './lib/supervisor.js'
 
 export const inject = ['tools', 'systemPrompt', 'userQuestions', 'workingDirectory', 'sessionProjections', 'agents']

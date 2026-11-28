@@ -8,7 +8,7 @@
 
 const TOOL_NAME = 'record_action_evidence'
 
-function createActionEvidenceTool({ enabledFor, budgetStore, ledger }) {
+export function createActionEvidenceTool({ enabledFor, budgetStore, ledger }) {
   return {
     name: TOOL_NAME,
     description: '记录本次操作的用户可视“行动依据”：来源、具体条款/章节/参数/规则、对应操作。'
