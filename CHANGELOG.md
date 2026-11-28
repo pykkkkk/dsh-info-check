@@ -5,6 +5,8 @@ pinned by `engines.dsh`.
 
 ## Unreleased
 
+- Local HTTP routes now reject cross-origin and mismatched Host requests; standards writes require JSON and return generic errors.
+- Client peer dependency, icon, and reproducible script gates are declared; duplicate policy/tool registration is handled idempotently.
 - Situation alignment answers, including boundary confirmations, are treated as a pause inside the task rather than a terminal response; the agent is instructed to continue execution and only end when the task is genuinely complete or the user pauses.
 
 ## 0.3.3 — 2026-11-27

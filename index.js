@@ -1383,10 +1383,45 @@ export function apply(ctx, config = {}) {
   }, 'dsh-info-check: policy')
 
   ctx.inject(['webServer'], (webCtx) => {
+    const localRequest = (req, res) => {
+      const expected = (() => {
+        try {
+          return webCtx.webServer.getOrigin?.()
+        } catch {
+          return undefined
+        }
+      })()
+      let expectedHost
+      try {
+        expectedHost = expected === undefined ? undefined : new URL(expected).host
+      } catch {
+        expectedHost = undefined
+      }
+      const origin = req.headers.origin
+      const site = req.headers['sec-fetch-site']
+      const host = req.headers.host
+      if (origin !== undefined && expected !== undefined && origin !== expected) {
+        res.writeHead(403, { 'cache-control': 'no-store' })
+        res.end('forbidden')
+        return false
+      }
+      if (site !== undefined && site !== 'same-origin' && site !== 'none') {
+        res.writeHead(403, { 'cache-control': 'no-store' })
+        res.end('forbidden')
+        return false
+      }
+      if (expectedHost !== undefined && host !== undefined && host !== expectedHost) {
+        res.writeHead(403, { 'cache-control': 'no-store' })
+        res.end('forbidden')
+        return false
+      }
+      return true
+    }
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'exact',
       path: '/dsh-info-check/budget-live',
       handler: async (req, res) => {
+        if (!localRequest(req, res)) return
         if (req.method !== 'GET' && req.method !== 'HEAD') {
           res.writeHead(405, { allow: 'GET, HEAD' })
           res.end()
@@ -1427,6 +1462,7 @@ export function apply(ctx, config = {}) {
       kind: 'exact',
       path: '/dsh-info-check/contract-page',
       handler: async (req, res) => {
+        if (!localRequest(req, res)) return
         if (req.method !== 'GET' && req.method !== 'HEAD') {
           res.writeHead(405, { allow: 'GET, HEAD' })
           res.end()
@@ -1452,6 +1488,7 @@ export function apply(ctx, config = {}) {
       kind: 'exact',
       path: '/dsh-info-check/standards',
       handler: async (req, res) => {
+        if (!localRequest(req, res)) return
         const send = (status, body) => {
           const text = JSON.stringify(body)
           res.writeHead(status, {
@@ -1526,6 +1563,10 @@ export function apply(ctx, config = {}) {
             res.end()
             return
           }
+          if (!String(req.headers['content-type'] ?? '').toLowerCase().startsWith('application/json')) {
+            send(415, { error: 'content-type must be application/json' })
+            return
+          }
           const chunks = []
           let size = 0
           for await (const chunk of req) {
@@ -1555,7 +1596,7 @@ export function apply(ctx, config = {}) {
           await writeFile(join(dir, files[payload.kind]), payload.content, 'utf8')
           send(200, { ok: true, ...(await readOne(payload.kind)) })
         } catch (error) {
-          send(500, { error: String(error?.message ?? error) })
+          send(500, { error: 'standards request failed' })
         }
       },
     }), 'dsh-info-check: standards route')
@@ -1564,6 +1605,7 @@ export function apply(ctx, config = {}) {
       kind: 'exact',
       path: '/dsh-info-check/notifications',
       handler: async (req, res) => {
+        if (!localRequest(req, res)) return
         if (req.method !== 'GET' && req.method !== 'HEAD') {
           res.writeHead(405, { allow: 'GET, HEAD' })
           res.end()
@@ -1583,6 +1625,7 @@ export function apply(ctx, config = {}) {
       kind: 'exact',
       path: '/dsh-info-check/language',
       handler: async (req, res) => {
+        if (!localRequest(req, res)) return
         const text = JSON.stringify({ language: currentSettings().language })
         res.writeHead(200, {
           'content-type': 'application/json; charset=utf-8',

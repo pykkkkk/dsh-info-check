@@ -6,6 +6,7 @@
   },
   "type": "module",
   "main": "./lib/index.js",
+  "icon": "icon.svg",
   "description": "DSH engineering-contract workflow: task book, CNY budget sign-off, per-milestone acceptance and budget review, delivery, and settlement.",
   "license": "MIT",
   "author": "pykkkkk (Wenhao Liu)",
@@ -32,7 +33,15 @@
   },
   "scripts": {
     "selfcheck": "node scripts/self-check.mjs",
-    "minimal-test": "node scripts/minimal-test.mjs"
+    "minimal-test": "node scripts/minimal-test.mjs",
+    "typecheck": "node --check index.js && node --check client.js && node --check lib/index.js",
+    "build": "node scripts/self-check.mjs",
+    "test": "node scripts/self-check.mjs",
+    "verify": "node scripts/self-check.mjs",
+    "pack": "npm pack --dry-run"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-client-ui-conversation": ">=0.2.2-rc.3 <0.3.0"
   },
   "exports": {
     ".": "./index.js",
