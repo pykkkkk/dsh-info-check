@@ -16,7 +16,7 @@ if (!existsSync(pkgPath)) {
   process.exit(1)
 }
 const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'))
-const required = ['index.js', 'client.js', 'cordis.patch.yml']
+const required = ['index.js', 'action-evidence.js', 'client.js', 'cordis.patch.yml']
 let failed = 0
 for (const file of required) {
   if (existsSync(resolve(root, file))) {
@@ -41,6 +41,14 @@ if (/id:\s*['"]?dsh-info-check['"]?/.test(patchText) && /name:\s*['"]dsh-info-ch
   console.log('PASS bundle id/name')
 } else {
   console.error('FAIL bundle id/name')
+  failed += 1
+}
+
+if (/id:\s*['"]?dsh-info-check-action-evidence['"]?/.test(patchText)
+  && /name:\s*['"]dsh-info-check\/action-evidence['"]/.test(patchText)) {
+  console.log('PASS action-evidence component row')
+} else {
+  console.error('FAIL action-evidence component row')
   failed += 1
 }
 
