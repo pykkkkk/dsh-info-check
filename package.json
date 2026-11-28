@@ -62,6 +62,7 @@
     "screenshots.json",
     "LICENSE",
     "CHANGELOG.md",
+    "THIRD_PARTY_NOTICES.md",
     "icon.svg"
   ],
   "dsh": {

@@ -1,4 +1,5 @@
 node_modules/
+license-audit.json
 .info-checker/
 out-*.txt
 *.log

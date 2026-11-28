@@ -80,12 +80,9 @@ CNY =
 
 ## 参考
 
-- ACEM: A Cost Estimation Model for Agentic Software Engineering
-  <https://arxiv.org/abs/2608.02582>
-- TokenCast: Forecasting Token Consumption During LLM Agent Execution
-  <https://arxiv.org/abs/2609.35760>
-- How Do AI Agents Spend Your Money? Analyzing and Predicting Token Cost in
-  Agentic Coding Tasks
-  <https://arxiv.org/abs/2604.22750>
-- Context Inflation: The Hidden Cost of AI Coding Agents in Real-World Repositories
-  <https://dl.acm.org/doi/full/10.1145/3794786.3830732>
+本插件的预算公式是工程估算规则，不是下列论文公式的逐字复现。系数是根据这些研究的工作机制做的近似，并在 [REFERENCES.md](REFERENCES.md) 中记录来源、使用位置和改动说明。
+
+- Mohammad El-Ramly. *ACEM: A Cost Estimation Model for Agentic Software Engineering.* arXiv:2608.02582, 2026. DOI: [10.48550/arXiv.2608.02582](https://doi.org/10.48550/arXiv.2608.02582)。
+- Chaoqian Ouyang, Ling Yue, Libin Zheng, et al. *TokenCast: Forecasting Token Consumption During LLM Agent Execution.* arXiv:2609.35760, 2026. DOI: [10.48550/arXiv.2609.35760](https://doi.org/10.48550/arXiv.2609.35760)。
+- Longju Bai, Zhemin Huang, Xingyao Wang, et al. *How Do AI Agents Spend Your Money? Analyzing and Predicting Token Consumption in Agentic Coding Tasks.* arXiv:2604.22750, 2026. DOI: [10.48550/arXiv.2604.22750](https://doi.org/10.48550/arXiv.2604.22750)。
+- Tommaso Turchi, Lorenzo Palazzo. *Context Inflation: The Hidden Cost of AI Coding Agents in Real-World Repositories.* GoodIT '26, pp. 28–33, ACM, 2026. DOI: [10.1145/3794786.3830732](https://doi.org/10.1145/3794786.3830732)。

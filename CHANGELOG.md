@@ -5,9 +5,11 @@ pinned by `engines.dsh`.
 
 ## Unreleased
 
+- User-visible action evidence: before material operations the agent reports `依据：[来源] - [条款/参数] - [操作]` in ordinary text, records the same entries with `record_action_evidence`, archives them as a task-archive subentry, and the audit agent checks the evidence list.
 - Local HTTP routes now reject cross-origin and mismatched Host requests; standards writes require JSON and return generic errors.
 - Client peer dependency, icon, and reproducible script gates are declared; duplicate policy/tool registration is handled idempotently.
 - Situation alignment answers, including boundary confirmations, are treated as a pause inside the task rather than a terminal response; the agent is instructed to continue execution and only end when the task is genuinely complete or the user pauses.
+- Added `docs/REFERENCES.md` with verifiable academic citations and explicit notes that the forecast formulas are engineering approximations; added software acknowledgements in `THIRD_PARTY_NOTICES.md`.
 
 ## 0.3.3 — 2026-11-27
 

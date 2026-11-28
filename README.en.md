@@ -24,6 +24,7 @@ After the budget plan is confirmed, the sidebar gains a **Task archive** entry. 
 - milestone budget table;
 - acceptance and change terms;
 - acceptance reports with each milestone's completion, delivered files, evidence, and gaps/risks;
+- action evidence: the skill/file, clause/parameter, and operation cited before each material action;
 - budget review records and a final settlement financial table (initial budget, extra, total, actual usage, variance, rating);
 - ledger timeline;
 - whether the budget is signed and the last update time;
@@ -128,6 +129,14 @@ A progress bar appears just above the message box. Each milestone is a line-draw
 Hover a tablet to see the milestone title. Progress is saved per conversation and survives switching, refreshing, or restoring the session. The milestone list is locked after plan confirmation and cannot grow or shrink before the task ends. The × only collapses the bar into a pill; click the pill to reopen. Use `/dsh-info-check reset` to clear it completely.
 
 During execution the main agent reports progress in one or two ordinary sentences, without opening a card, saying what it is doing and what comes next.
+
+Before a material action (tool call, document rewrite, file edit), it also writes plain-text evidence lines:
+
+```text
+Basis: [skill or file] - [clause/section/parameter/rule] - [operation]
+```
+
+and calls `record_action_evidence` to archive the same entries in the **Action evidence** subentry of the task archive. When the audit agent is enabled, this list is a focus of the audit.
 
 ## Screenshots
 
@@ -293,6 +302,15 @@ Retrospectives and the quality standard stay in the current workspace; nothing i
 - Your choices are written to `.dsh-info-check/ledger.md` in the current session directory; retrospectives and the quality standard stay in the current workspace too.
 - Retrospectives include your feedback and notes, but only for later local tasks; nothing is uploaded.
 - It is a tool for keeping the process visible, not a security boundary; turning it off or skipping a card does not forcibly block the agent.
+
+## References and acknowledgements
+
+Academic sources, use locations, and modification notes are in [docs/REFERENCES.md](docs/REFERENCES.md). The papers inspire the estimation mechanism; the formulas are engineering approximations, not verbatim reproductions.
+
+Third-party software and licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Special thanks to:
+
+- DeepSeek Harness: <https://github.com/deepseek-ai/deepseek-harness>
+- `@kenz1117/dsh-ui-usage-billing`: <https://github.com/kenz1117/dsh-ui-usage-billing>
 
 ## License
 

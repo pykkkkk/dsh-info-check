@@ -465,6 +465,8 @@ window.__ModuleLoader__.load({
       'contract.boundaryChanged': '有变化',
       'contract.boundaryUnchanged': '未变化',
       'contract.supervision': '监理意见',
+      'contract.actionEvidence': '行动依据',
+      'contract.evidenceEmpty': '暂无行动依据记录',
       'contract.supervisorConclusion': '结论',
       'contract.supervisorPass': '通过',
       'contract.supervisorMinor': '小修',
@@ -802,6 +804,8 @@ window.__ModuleLoader__.load({
       'contract.boundaryChanged': 'Changed',
       'contract.boundaryUnchanged': 'Unchanged',
       'contract.supervision': 'Supervisor review',
+      'contract.actionEvidence': 'Action evidence',
+      'contract.evidenceEmpty': 'No action evidence recorded',
       'contract.supervisorConclusion': 'Verdict',
       'contract.supervisorPass': 'Accepted',
       'contract.supervisorMinor': 'Minor fixes',
@@ -3588,6 +3592,7 @@ window.__ModuleLoader__.load({
           const acceptances = Array.isArray(contract?.acceptances) ? contract.acceptances : []
           const budgetReviews = Array.isArray(contract?.budgetReviews) ? contract.budgetReviews : []
           const situations = Array.isArray(contract?.situations) ? contract.situations : []
+          const actionEvidence = Array.isArray(contract?.actionEvidence) ? contract.actionEvidence : []
           const audits = Array.isArray(contract?.audits) ? contract.audits : []
           const supervisions = Array.isArray(contract?.supervisions) ? contract.supervisions : []
           const settlement = contract?.settlement
@@ -3708,6 +3713,7 @@ window.__ModuleLoader__.load({
           acceptances.forEach(item => addTimeline(item.at, `${t('contract.report')} · ${item.milestone}`, `${decisionText(item.decision)}${item.summary ? ` · ${item.summary}` : ''}`))
           budgetReviews.forEach(item => addTimeline(item.at, `${t('contract.budgetReview')} · ${item.milestone}`, `¥${Number(item.spent || 0).toFixed(2)}${Number(item.requestedExtra || 0) > 0 ? ` · +¥${Number(item.requestedExtra).toFixed(2)}` : ''}`))
           situations.forEach(item => addTimeline(item.at, t('contract.situation'), item.question ?? ''))
+          actionEvidence.forEach(item => addTimeline(item.at, t('contract.actionEvidence'), (item.basis ?? []).map(row => `${row.source} - ${row.reference} - ${row.action}`).join('\n')))
           audits.forEach(item => addTimeline(item.at, `${t('contract.audit')} · ${item.kind === 'delivery' ? t('contract.delivery') : t('contract.settlement')}`, item.summary ?? ''))
           if (delivery) addTimeline(delivery.at, t('contract.deliveryConfirmed'), delivery.delivered ?? '')
           if (settlement) addTimeline(settlement.at, t('contract.settlementDone'), `${t('contract.finalSpent')} ¥${Number(settlement.finalSpent || 0).toFixed(2)}`)
@@ -3722,6 +3728,15 @@ window.__ModuleLoader__.load({
                     React.createElement('b', null, item.label),
                     React.createElement('time', null, new Date(item.at).toLocaleString())),
                   item.detail === '' ? null : React.createElement('div', { className: 'ic-contract-time-detail' }, item.detail)))))
+          const evidenceCard = React.createElement('section', { className: 'ic-contract-card' },
+            React.createElement('h2', null, t('contract.actionEvidence')),
+            actionEvidence.length === 0
+              ? React.createElement('div', { className: 'ic-contract-report-label' }, t('contract.evidenceEmpty'))
+              : React.createElement('div', null,
+                actionEvidence.map((item, at) => React.createElement('div', { key: `evidence-${at}`, className: 'ic-contract-report-item' },
+                  (item.basis ?? []).map((row, index) => React.createElement('div', { key: index, className: 'ic-contract-report-label' },
+                    `依据：${row.source} - ${row.reference} - ${row.action}`)),
+                  item.summary ? React.createElement('pre', { className: 'ic-contract-book' }, item.summary) : null))))
           const cardEntries = [
             {
               key: 'taskbook',
@@ -3740,6 +3755,12 @@ window.__ModuleLoader__.load({
               title: t('contract.timeline'),
               meta: `${timeline.length}`,
               content: timelineCard,
+            },
+            {
+              key: 'action-evidence',
+              title: t('contract.actionEvidence'),
+              meta: `${actionEvidence.length}`,
+              content: evidenceCard,
             },
             ...reportItems.map((item, at) => ({
               key: `report-${at}`,

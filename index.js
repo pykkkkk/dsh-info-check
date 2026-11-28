@@ -170,12 +170,13 @@ function defaultPolicy(settings) {
 7. **里程碑执行与验收**：每完成一个里程碑的文件/脚本后，立即调用 \`accept_milestone\` 验收**当前这一个**里程碑；验收必须提交至少一个本里程碑实际新增或修改的文件/脚本（files），且必须在上一里程碑验收之后更新。验收通过后可以继续同一轮，不需要中断对话；但下一个里程碑的文件必须在这之后修改。计划确认后里程碑数量锁定。
    执行中如遇到问题或决策拿不准，可随时调用 \`situation_check\` 发“情况对接”卡片：当前问题只读、列出 agent 建议、用户填写意见；动作会记入台账时间线。倒计时结束或用户关闭时，按 agent 自己的理解继续执行。
    **情况对接卡是过程中的暂停点，不是任务终点。** 用户在卡片回答或确认边界修改后，必须继续当前任务，继续执行或进入下一步验收；不得以总结、收尾或结束对话来响应。只有任务真正完成，或用户明确选择暂停/结束时才可结束。
-   **关键边界（地区、范围、数据、验收口径、预算）不得自行放宽或改变。** 一旦需要变化，必须先调用 \`situation_check\`，传 \`kind=boundary\`，说明原约束、拟变化和影响，并取得用户回答通过；超时或关闭不算通过。\`accept_milestone\` 必须提交 \`boundary.changed\`；若为 true，工具会检查本轮是否已有 answered 的 boundary 情况对接，否则拒绝验收。
+   **关键边界（地区、范围、数据、验收口径、预算）不得自行放宽或改变。** 一旦需要变化，必须先调用 \`situation_check\`，传 \`kind=boundary\`，说明原约束、拟变化和影响，并取得用户回答通过；超时或关闭不算通过。\`accept_milestone\` 必须提交 \`boundary.changed\`；若为 true，工具会检查当前里程碑是否已有 answered 的 boundary 情况对接，否则拒绝验收。
    设置中开启监理子 Agent 后，每次 \`accept_milestone\` 会先启动独立监理，按合同审查当前里程碑和证据。监理返回三种信号：
    - \`accept\`：直接弹出验收卡；
    - \`minor\`：返回 \`supervisor-minor\`，按 requiredChanges 小修后重试；重试不再回传监理；
    - \`major\`：返回 \`supervisor-rework\`，必须返工并重新提交监理。
    执行过程中要主动做**进度汇报**：用一两句普通正文说明当前正在做什么、下一步是什么；不弹卡，不写长篇。工具调用和后台任务默认按设置的 3 分钟强超时（\`toolTimeoutSeconds\`）：到点由插件中止等待并终止后台任务，先分析超时原因，不要干等；只有任务确实复杂时才可临时放宽 1–3 分钟，并在汇报中说明原因。**监理、审计等子 agent 不受这个时限约束**，不要给它们设置超时。
+   **行动依据呈递**：在执行实质操作（工具调用、改写文档、修改文件、创建/删除产物）前，先查看相关 skill、文件或规则，并在对话中用普通黑色正文逐条写出：依据：[来源] - [具体条款/章节/参数/规则] - [操作]，然后调用 record_action_evidence 归档同样的条目，继续执行，不要弹卡或等待用户确认。依据必须真实、可核验；不确定时写明不确定，不得编造来源。用户可以在任务档案的“行动依据”子条目中回看这些记录。
 8. **预算审核**：验收通过后、进入下一里程碑前，必须调用 \`review_budget\`，提交累计已用、本阶段使用、追加请求和超支说明。甲方批准追加、不追加、要求调整或暂停；审核完成前不能提交下一里程碑验收。
 9. 如果验收或预算审核返回 \`decision=paused\`，立即停止当前任务：整理进度、未完成项/风险和相关文件路径，结束任务；不进入下一里程碑，也不调用 \`confirm_delivery\`。
 10. 任务明显简单且无歧义（单文件小改、用户已给出完整规格）时，说明假设后直接做，不必走完整流程；但成本仍要报告。
@@ -1763,7 +1764,84 @@ export function apply(ctx, config = {}) {
   }
 
   let duplicateInstance = false
+  function createActionEvidenceTool({ enabledFor, budgetStore, ledger }) {
+    return {
+      name: 'record_action_evidence',
+      description: '记录本次操作的用户可视“行动依据”：来源、具体条款/章节/参数/规则、对应操作。'
+        + '在执行工具调用、改写文档、修改文件等实质操作前，先在对话中用普通正文写“依据：[来源] - [条款] - [操作]”，'
+        + '同时调用本工具归档；不要弹卡、不要停下来等用户。',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          basis: {
+            type: 'array', minItems: 1, maxItems: 12,
+            items: {
+              type: 'object', additionalProperties: false,
+              properties: {
+                source: { type: 'string', description: 'skill、文件、文档、包或论文名称。' },
+                reference: { type: 'string', description: '具体条款、章节、参数、公式或规则。' },
+                action: { type: 'string', description: '这条依据支持的操作。' },
+              },
+              required: ['source', 'reference', 'action'],
+            },
+          },
+          summary: { type: 'string', description: '可选：一句话说明这组行动依据。' },
+          milestone: { type: 'string', description: '可选：所属里程碑。' },
+        },
+        required: ['basis'],
+      },
+      output: {
+        schema: {
+          type: 'object', additionalProperties: false,
+          properties: {
+            recorded: { type: 'boolean' },
+            count: { type: 'number' },
+          },
+          required: ['recorded', 'count'],
+        },
+        render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      },
+      async execute(args, exec) {
+        const agent = exec.agent
+        if (agent === undefined) throw new Error('record_action_evidence requires a live agent')
+        if (!enabledFor(agent.session)) throw new Error('dsh-info-check is disabled for this conversation')
+        const basis = (Array.isArray(args?.basis) ? args.basis : [])
+          .filter(item => item !== null && typeof item === 'object')
+          .map(item => ({
+            source: String(item.source ?? '').trim().slice(0, 240),
+            reference: String(item.reference ?? '').trim().slice(0, 800),
+            action: String(item.action ?? '').trim().slice(0, 800),
+          }))
+          .filter(item => item.source !== '' && item.reference !== '' && item.action !== '')
+        if (basis.length === 0) throw new Error('at least one complete basis entry is required')
+        const summary = typeof args?.summary === 'string' ? args.summary.trim().slice(0, 1200) : ''
+        const milestone = typeof args?.milestone === 'string' ? args.milestone.trim().slice(0, 200) : ''
+        await budgetStore.recordActionEvidence(agent.session, { basis, summary, milestone })
+        await ledger.append(agent.session, `行动依据\n${basis.map(item => `- ${item.source} - ${item.reference} - ${item.action}`).join('\n')}`, {
+          type: 'action-evidence',
+          count: basis.length,
+        }).catch(() => {})
+        return { recorded: true, count: basis.length }
+      },
+      presentCall(args) {
+        return {
+          card: 'generic',
+          title: '行动依据',
+          kind: 'other',
+          content: [{
+            type: 'text',
+            text: (Array.isArray(args?.basis) ? args.basis : [])
+              .map(item => `依据：${item?.source ?? ''} - ${item?.reference ?? ''} - ${item?.action ?? ''}`)
+              .join('\n'),
+          }],
+        }
+      },
+    }
+  }
+
   const definitions = [
+    createActionEvidenceTool({ enabledFor, budgetStore, ledger }),
     createSituationTool({ ctx, enabledFor, budgetStore, ledger, getTimeoutSeconds: () => currentSettings().timeoutSeconds }),    createInfoCheckTool({ ctx, enabledFor, getMaxQuestions: () => currentSettings().maxQuestions, ledger, budgetStore }),
     createForecastBudgetTool({
       enabledFor,
