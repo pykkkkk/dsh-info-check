@@ -1352,25 +1352,35 @@ export function apply(ctx, config = {}) {
     })
   })
 
-  ctx.effect(() => ctx.systemPrompt.section({
-    name: 'dsh-info-check:policy',
-    order: ctx.systemPrompt.getSectionOrder('PLAN_POLICY'),
-    text: (context) => {
-      const agent = context.agent
-      if (agent === undefined) return defaultPolicy(currentSettings())
-      if (!enabledFor(agent.session)) return ''
-      const quality = retrospective.standardFor(agent.session)
-      const budget = budgetStore.standardFor(agent.session)
-      const policy = defaultPolicy(currentSettings())
-      const qualitySection = quality === ''
-        ? ''
-        : `\n\n## 用户工作质量标准（来自本地台账复盘）\n\n${quality}`
-      const budgetSection = budget === ''
-        ? ''
-        : `\n\n## 用户预算标准（来自本地预算结算）\n\n${budget}`
-      return `${policy}${qualitySection}${budgetSection}`
-    },
-  }), 'dsh-info-check: policy')
+  ctx.effect(() => {
+    try {
+      return ctx.systemPrompt.section({
+        name: 'dsh-info-check:policy',
+        order: ctx.systemPrompt.getSectionOrder('PLAN_POLICY'),
+        text: (context) => {
+          const agent = context.agent
+          if (agent === undefined) return defaultPolicy(currentSettings())
+          if (!enabledFor(agent.session)) return ''
+          const quality = retrospective.standardFor(agent.session)
+          const budget = budgetStore.standardFor(agent.session)
+          const policy = defaultPolicy(currentSettings())
+          const qualitySection = quality === ''
+            ? ''
+            : `\n\n## 用户工作质量标准（来自本地台账复盘）\n\n${quality}`
+          const budgetSection = budget === ''
+            ? ''
+            : `\n\n## 用户预算标准（来自本地预算结算）\n\n${budget}`
+          return `${policy}${qualitySection}${budgetSection}`
+        },
+      })
+    } catch (error) {
+      if (String(error?.message ?? error).includes('already registered')) {
+        ctx.logger?.warn?.('[dsh-info-check] policy section already registered; keeping the existing section')
+        return undefined
+      }
+      throw error
+    }
+  }, 'dsh-info-check: policy')
 
   ctx.inject(['webServer'], (webCtx) => {
     webCtx.effect(() => webCtx.webServer.register({
@@ -1709,6 +1719,7 @@ export function apply(ctx, config = {}) {
     }
   }
 
+  let duplicateInstance = false
   const definitions = [
     createSituationTool({ ctx, enabledFor, budgetStore, ledger, getTimeoutSeconds: () => currentSettings().timeoutSeconds }),    createInfoCheckTool({ ctx, enabledFor, getMaxQuestions: () => currentSettings().maxQuestions, ledger, budgetStore }),
     createForecastBudgetTool({
@@ -1755,9 +1766,21 @@ export function apply(ctx, config = {}) {
   ]
   for (const definition of definitions) {
     ctx.effect(
-      () => ctx.tools.register(definition),
+      () => {
+        if (ctx.tools.get?.(definition.name) !== undefined) {
+          duplicateInstance = true
+          ctx.logger?.warn?.(`[dsh-info-check] tool ${definition.name} already registered; keeping the existing instance`)
+          return () => {}
+        }
+        return ctx.tools.register(definition)
+      },
       `dsh-info-check: tool ${definition.name}`,
     )
+  }
+
+  if (duplicateInstance) {
+    ctx.logger?.warn?.('[dsh-info-check] duplicate plugin instance detected; runtime guards will reuse the existing instance')
+    return
   }
 
   // Hard wall-clock guard for ordinary tool calls. Plugin confirmation tools that
