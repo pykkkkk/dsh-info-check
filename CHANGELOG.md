@@ -5,6 +5,7 @@ pinned by `engines.dsh`.
 
 ## Unreleased
 
+- Action evidence is split into the separate `dsh-info-check/action-evidence` bundle component; the shared core service exposes the same store and ledger.
 - User-visible action evidence: before material operations the agent reports `依据：[来源] - [条款/参数] - [操作]` in ordinary text, records the same entries with `record_action_evidence`, archives them as a task-archive subentry, and the audit agent checks the evidence list.
 - Local HTTP routes now reject cross-origin and mismatched Host requests; standards writes require JSON and return generic errors.
 - Client peer dependency, icon, and reproducible script gates are declared; duplicate policy/tool registration is handled idempotently.

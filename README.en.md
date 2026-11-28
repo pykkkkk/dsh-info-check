@@ -136,7 +136,7 @@ Before a material action (tool call, document rewrite, file edit), it also write
 Basis: [skill or file] - [clause/section/parameter/rule] - [operation]
 ```
 
-and calls `record_action_evidence` to archive the same entries in the **Action evidence** subentry of the task archive. When the audit agent is enabled, this list is a focus of the audit.
+Action evidence is now a separate component, `dsh-info-check/action-evidence`, listed separately from the contract/budget/quality components in the plugin manager. It shares the `dshInfoCheckCore` service and the same task state.
 
 ## Screenshots
 
