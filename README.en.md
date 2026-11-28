@@ -1,8 +1,9 @@
 <h1><img src="icon.svg" alt="dsh-info-check icon" width="36" height="36" align="middle" /> dsh-info-check</h1>
 
 [![Version](https://img.shields.io/badge/version-0.3.3-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
-[![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
 [![License](https://img.shields.io/badge/license-MIT-4D6BFE?style=flat-square&labelColor=1F1F1F)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-DSH%20Web-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
 
 ![dsh-info-check](docs/social-preview.png)
 
@@ -11,6 +12,20 @@ English | [中文](README.md)
 Agents often start executing immediately. Misunderstandings then surface only at delivery, when rework is most expensive.
 
 dsh-info-check adds four confirmation points to the workflow, so you can review the report at each key step before deciding whether to continue.
+
+## Quick start
+
+1. Install `dsh-info-check@0.3.3` from the DSH plugin page, or run `npm install dsh-info-check@0.3.3`.
+2. Reload the plugin and turn on **Information check** in the current conversation, or run `/dsh-info-check on`.
+3. Give the agent a task. It will present a task book, a budget plan, per-milestone acceptance, and finally delivery and settlement.
+
+## Who it's for
+
+- Individuals who want the agent to confirm scope before executing;
+- teams that need per-milestone acceptance and budget control;
+- maintainers who want task books, budgets, acceptances, action evidence, and settlements on record.
+
+It does not replace model capability and does not guarantee success. It makes **scope, quality, cost, and process evidence** visible.
 
 ## Task archive page
 
@@ -235,7 +250,9 @@ The report is read-only. You can:
 
 Before the final result, the agent explains how complete it is, what it delivers, what is limited, and how it was verified. Nothing is delivered until you confirm.
 
-## Working with the cards
+## Usage
+
+### Working with the cards
 
 - Every point has its own box and number; long text makes the box grow.
 - Every confirmation ends with a free-form **Notes** field.
@@ -311,6 +328,17 @@ Third-party software and licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_P
 
 - DeepSeek Harness: <https://github.com/deepseek-ai/deepseek-harness>
 - `@kenz1117/dsh-ui-usage-billing`: <https://github.com/kenz1117/dsh-ui-usage-billing>
+
+## Contributing
+
+Issues and pull requests are welcome. Before submitting, run:
+
+```sh
+npm run typecheck
+npm test
+```
+
+Do not include local paths, credentials, real user data, or unverified external citations.
 
 ## License
 

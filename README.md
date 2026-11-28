@@ -1,8 +1,9 @@
 <h1><img src="icon.svg" alt="dsh-info-check 图标" width="36" height="36" align="middle" /> dsh-info-check</h1>
 
-[![版本](https://img.shields.io/badge/%E7%89%88%E6%9C%AC-0.3.3-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
+[![version](https://img.shields.io/badge/version-0.3.3-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
+[![license](https://img.shields.io/badge/license-MIT-4D6BFE?style=flat-square&labelColor=1F1F1F)](LICENSE)
+[![platform](https://img.shields.io/badge/platform-DSH%20Web-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
 [![DSH 版本](https://img.shields.io/badge/DSH%E7%89%88%E6%9C%AC-0.2.2--rc.5-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
-[![许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-4D6BFE?style=flat-square&labelColor=1F1F1F)](LICENSE)
 
 ![dsh-info-check](docs/social-preview.png)
 
@@ -14,6 +15,19 @@ Agent 接到任务后直接进入执行，理解偏差往往到交付时才暴�
 
 <strong style="color:#4D6BFE">dsh-info-check</strong>将 User 定位为“甲方”、Agent 定位为“乙方”，引入工程项目管理的思想，从质量和预算两方面管理 Agent 的任务执行情况。
 
+## 快速开始 / Quick start
+
+1. 在 DSH 插件页安装 `dsh-info-check@0.3.3`，或在终端执行 `npm install dsh-info-check@0.3.3`。
+2. 重新加载插件，在当前对话打开“信息核对”开关，或执行 `/dsh-info-check on`。
+3. 直接提出任务；agent 会先给任务书，再给预算方案，然后逐里程碑验收，最后交付和结算。
+
+## 适合谁 / Who it's for
+
+- 想把 Agent 的任务从“直接开做”变成“先确认再执行”的个人用户；
+- 需要按里程碑验收、控制返工和预算的团队；
+- 想留下任务书、预算、验收、行动依据和结算记录的维护者。
+
+它不替代模型能力，也不保证任务一定成功；它负责把**范围、质量、成本和过程证据**摆到台面上。
 
 ## 任务档案页面
 
@@ -165,7 +179,7 @@ Agent 接到任务后直接进入执行，理解偏差往往到交付时才暴�
 
 [![设置](docs/screenshots/07-settings.png)](docs/screenshots/07-settings.png)
 
-## 安装
+## Install / 安装
 
 在 DSH 的 **插件** 页面安装：
 
@@ -238,7 +252,7 @@ node scripts/self-check.mjs
 
 最终结果出来前，agent 会再说明完成程度、交付内容、限制和验证。你确认后再交付。
 
-## 使用时的细节
+## Usage / 使用时的细节
 
 - 每个要点都有自己的文本框和序号，长文本会自动撑开。
 - 每张确认卡末尾都有 **备注**，可以写额外要求。
@@ -315,6 +329,17 @@ node scripts/self-check.mjs
 - DeepSeek Harness：<https://github.com/deepseek-ai/deepseek-harness>
 - `@kenz1117/dsh-ui-usage-billing`：<https://github.com/kenz1117/dsh-ui-usage-billing>
 
-## 许可证
+## Contributing / 贡献
+
+欢迎提交 issue 和 PR。提交前请先运行：
+
+```sh
+npm run typecheck
+npm test
+```
+
+不要提交本机路径、凭据、真实用户数据或未核验的外部引用。
+
+## License / 许可证
 
 MIT。Copyright (c) 2026 pykkkkk (Wenhao Liu)。见 [LICENSE](LICENSE)。

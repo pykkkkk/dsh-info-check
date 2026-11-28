@@ -177,7 +177,7 @@ function defaultPolicy(settings) {
    - \`minor\`：返回 \`supervisor-minor\`，按 requiredChanges 小修后重试；重试不再回传监理；
    - \`major\`：返回 \`supervisor-rework\`，必须返工并重新提交监理。
    执行过程中要主动做**进度汇报**：用一两句普通正文说明当前正在做什么、下一步是什么；不弹卡，不写长篇。工具调用和后台任务默认按设置的 3 分钟强超时（\`toolTimeoutSeconds\`）：到点由插件中止等待并终止后台任务，先分析超时原因，不要干等；只有任务确实复杂时才可临时放宽 1–3 分钟，并在汇报中说明原因。**监理、审计等子 agent 不受这个时限约束**，不要给它们设置超时。
-   **行动依据呈递**：在执行实质操作（工具调用、改写文档、修改文件、创建/删除产物）前，先查看相关 skill、文件或规则，并在对话中用普通黑色正文逐条写出：依据：[来源] - [具体条款/章节/参数/规则] - [操作]，然后调用 record_action_evidence 归档同样的条目，继续执行，不要弹卡或等待用户确认。依据必须真实、可核验；不确定时写明不确定，不得编造来源。用户可以在任务档案的“行动依据”子条目中回看这些记录。
+   **行动依据呈递**：在执行每一个实质操作（每次工具调用、改写文档、修改文件、创建/删除产物）前，先查看相关 skill、文件或规则，并在对话中用普通黑色正文逐条写出：依据：[来源] - [具体条款/章节/参数/规则] - [操作]，然后调用 record_action_evidence 归档同样的条目，继续执行，不要弹卡或等待用户确认。一个里程碑有多次操作就要记录多次，不能用一条里程碑摘要代替整个里程碑。依据必须真实、可核验；不确定时写明不确定，不得编造来源。用户可以在任务档案的“行动依据”子条目中回看这些记录。
 8. **预算审核**：验收通过后、进入下一里程碑前，必须调用 \`review_budget\`，提交累计已用、本阶段使用、追加请求和超支说明。甲方批准追加、不追加、要求调整或暂停；审核完成前不能提交下一里程碑验收。
 9. 如果验收或预算审核返回 \`decision=paused\`，立即停止当前任务：整理进度、未完成项/风险和相关文件路径，结束任务；不进入下一里程碑，也不调用 \`confirm_delivery\`。
 10. 任务明显简单且无歧义（单文件小改、用户已给出完整规格）时，说明假设后直接做，不必走完整流程；但成本仍要报告。
@@ -1229,6 +1229,33 @@ export function apply(ctx, config = {}) {
     })
   }
 
+  const MATERIAL_TOOLS = new Set([
+    'write', 'edit', 'delete', 'move', 'pwsh', 'present',
+    'plugin_manager', 'schedule_create', 'schedule_edit',
+    'confirm_budget', 'review_budget', 'settle_budget',
+    'accept_milestone', 'confirm_delivery', 'create_goal', 'update_goal',
+  ])
+  const lastMaterialAt = new Map()
+  const guardStartedAt = Date.now()
+
+  ctx.effect(() => ctx.on('tools/pre-execute', async (exec, next) => {
+    if (!MATERIAL_TOOLS.has(exec.name) || exec.agent === undefined) return next()
+    if (!enabledFor(exec.agent.session)) return next()
+    const loaded = await budgetStore.load(exec.agent.session)
+    if (loaded === undefined) return next()
+    const evidence = Array.isArray(loaded.state.actionEvidence) ? loaded.state.actionEvidence : []
+    const latest = evidence.map(item => Date.parse(item.at)).filter(Number.isFinite).sort((a, b) => b - a)[0] ?? 0
+    const last = lastMaterialAt.get(String(exec.agent.session.id)) ?? guardStartedAt
+    if (latest <= last) {
+      return {
+        kind: 'deny',
+        reason: 'dsh-info-check: 每次实质操作前必须先写出“依据：[来源] - [条款/参数] - [操作]”并调用 record_action_evidence；上一里程碑的记录不能代替当前操作。',
+      }
+    }
+    lastMaterialAt.set(String(exec.agent.session.id), Date.now())
+    return next()
+  }), 'dsh-info-check: per-action evidence guard')
+
   ctx.inject(['commands'], (commandCtx) => {
     commandCtx.commands.register({
       definitionId: 'dsh-info-check',
@@ -1353,9 +1380,11 @@ export function apply(ctx, config = {}) {
           }
         }
         if (value === 'status' || value === '') {
+          const settings = currentSettings()
           return {
             kind: 'success',
-            text: `dsh-info-check is ${enabledFor(agent.session) ? 'on' : 'off'} for this conversation.`,
+            text: `dsh-info-check is ${enabledFor(agent.session) ? 'on' : 'off'} for this conversation.`
+              + ` 监理：${settings.supervisorAgent ? '开' : '关'}；审计：${settings.auditAgent ? '开' : '关'}；监理模式：${settings.supervisionMode}。`,
           }
         }
         return { kind: 'error', text: 'Use /dsh-info-check on, off, selfcheck, retrospective, quality, or open <absolute path>.' }
@@ -1803,7 +1832,9 @@ export function apply(ctx, config = {}) {
       getSupervisorEnabled: () => currentSettings().supervisorAgent,
       budgetStore,
     }),
-    createBudgetReviewTool({ ctx, enabledFor, getTimeoutSeconds: () => currentSettings().timeoutSeconds, ledger, budgetStore }),
+    createBudgetReviewTool({ ctx, enabledFor, getTimeoutSeconds: () => currentSettings().timeoutSeconds, ledger, budgetStore, getOrigin: () => {
+      try { return ctx.get('webServer')?.getOrigin?.() } catch { return undefined }
+    } }),
     createDeliveryTool({
       ctx, enabledFor, getTimeoutSeconds: () => currentSettings().timeoutSeconds, ledger,
       onDeliveryConfirmed: reviewAfterDelivery, budgetStore,
@@ -1816,6 +1847,9 @@ export function apply(ctx, config = {}) {
       getAuditEnabled: () => currentSettings().auditAgent,
       getSupervisorEnabled: () => currentSettings().supervisorAgent,
       getToolTimeout: () => currentSettings().toolTimeoutSeconds,
+      getOrigin: () => {
+        try { return ctx.get('webServer')?.getOrigin?.() } catch { return undefined }
+      },
     }),
   ]
   for (const definition of definitions) {
