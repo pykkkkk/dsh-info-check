@@ -177,13 +177,13 @@ function defaultPolicy(settings) {
    - \`minor\`：返回 \`supervisor-minor\`，按 requiredChanges 小修后重试；重试不再回传监理；
    - \`major\`：返回 \`supervisor-rework\`，必须返工并重新提交监理。
    执行过程中要主动做**进度汇报**：用一两句普通正文说明当前正在做什么、下一步是什么；不弹卡，不写长篇。工具调用和后台任务默认按设置的 3 分钟强超时（\`toolTimeoutSeconds\`）：到点由插件中止等待并终止后台任务，先分析超时原因，不要干等；只有任务确实复杂时才可临时放宽 1–3 分钟，并在汇报中说明原因。**监理、审计等子 agent 不受这个时限约束**，不要给它们设置超时。
-   **行动依据呈递**：在执行每一个实质操作（每次工具调用、改写文档、修改文件、创建/删除产物）前，先查看相关 skill、文件或规则，并在对话中用普通黑色正文逐条写出：依据：[来源] - [具体条款/章节/参数/规则] - [操作]，然后调用 record_action_evidence 归档同样的条目，继续执行，不要弹卡或等待用户确认。一个里程碑有多次操作就要记录多次，不能用一条里程碑摘要代替整个里程碑。依据必须真实、可核验；不确定时写明不确定，不得编造来源。用户可以在任务档案的“行动依据”子条目中回看这些记录。
+   **行动依据呈递**：在执行每一个实质操作（每次工具调用、改写文档、修改文件、创建/删除产物）前，先查看相关 skill、文件或规则，并在对话中用普通黑色正文逐条写出：依据：[来源] - [具体条款/章节/参数/规则] - [操作]，然后调用 record_action_evidence 归档同样的条目，继续执行，不要弹卡或等待用户确认。一个里程碑有多次操作就要记录多次，不能用一条里程碑摘要代替整个里程碑。**如果工具因 action evidence 被拒绝，必须立即记录依据并原样重试刚才的工具；禁止跳过、换路径或删减步骤。** 依据必须真实、可核验；不确定时写明不确定，不得编造来源。用户可以在任务档案的“行动依据”子条目中回看这些记录。
 8. **预算审核**：验收通过后、进入下一里程碑前，必须调用 \`review_budget\`，提交累计已用、本阶段使用、追加请求和超支说明。甲方批准追加、不追加、要求调整或暂停；审核完成前不能提交下一里程碑验收。
 9. 如果验收或预算审核返回 \`decision=paused\`，立即停止当前任务：整理进度、未完成项/风险和相关文件路径，结束任务；不进入下一里程碑，也不调用 \`confirm_delivery\`。
 10. 任务明显简单且无歧义（单文件小改、用户已给出完整规格）时，说明假设后直接做，不必走完整流程；但成本仍要报告。
 11. 不要手动修改 \`.dsh-info-check/ledger.md\`；插件会自动记录每次选择。子代理不要调用这些确认工具；把需要用户决定的问题写进最终结果。
 12. 验收返回 \`rework\` 时按 feedback 修改后再次验收；预算审核返回 \`adjust\` 时按 feedback 修改后再次审核。
-13. **交付确认**：准备交付最终结果前，调用 \`confirm_delivery\`，写明完成程度、交付内容、未完成/限制和验证；用户确认或超时后再交付。返回 \`adjust\` 时按 feedback 修改后再确认。
+13. **交付确认**：准备交付最终结果前，调用 \`confirm_delivery\`，写明完成程度、交付内容、未完成/限制和验证；用户确认或超时后再交付。返回 \`adjust\` 时按 feedback 修改后再确认。**没有成功提交 \`confirm_delivery\` 时不得直接结束或 final。** 如果确实必须中止，调用 \`pause_task\`，说明原因和当前进度；只有用户同意后任务状态才变为 paused，才能暂时说明进度并结束。
 14. **预算结算**：交付确认后调用 \`settle_budget\`，提交实际使用、说明和差额；甲方评价预算是否合理，结算结果写入台账和预算标准。
 
 质量管理看任务书和验收证据；成本管理看预算签约、每阶段使用和结算。报价要覆盖已承诺范围，不把未承诺工作算进去；追加必须经甲方批准。
@@ -1261,7 +1261,7 @@ export function apply(ctx, config = {}) {
     if (latest <= last) {
       return {
         kind: 'deny',
-        reason: 'dsh-info-check: 每次实质操作前必须先写出“依据：[来源] - [条款/参数] - [操作]”并调用 record_action_evidence；上一里程碑的记录不能代替当前操作。',
+        reason: 'dsh-info-check: 每次实质操作前必须先写出“依据：[来源] - [条款/参数] - [操作]”并调用 record_action_evidence。收到这条拒绝不是跳过理由：立即记录依据，然后原样重试刚才的工具；不要换工具、删步骤或直接结束。',
       }
     }
     const blocked = workflowDenial(exec.name, loaded.state)
@@ -1269,6 +1269,23 @@ export function apply(ctx, config = {}) {
     lastMaterialAt.set(String(exec.agent.session.id), Date.now())
     return next()
   }), 'dsh-info-check: per-action evidence guard')
+
+  ctx.effect(() => ctx.on('agent/turn-stopping', async (payload) => {
+    const agent = payload?.agent
+    if (agent === undefined || !enabledFor(agent.session)) return
+    const loaded = await budgetStore.load(agent.session)
+    if (loaded === undefined || loaded.state.delivery !== null || loaded.state.paused !== null) return
+    if (loaded.state.taskBook === '') return
+    agent.inject({
+      id: `dsh-info-check-final-gate-${Date.now()}`,
+      role: 'user',
+      source: { kind: 'user' },
+      content: [{
+        type: 'text',
+        text: 'dsh-info-check：任务还没有交付确认，不能直接结束。请继续完成剩余工作并调用 confirm_delivery；如果确实必须停止，必须先调用 pause_task 并取得用户同意。不要只说明进度后结束。',
+      }],
+    })
+  }), 'dsh-info-check: final delivery gate')
 
   ctx.inject(['commands'], (commandCtx) => {
     commandCtx.commands.register({
@@ -1819,7 +1836,82 @@ export function apply(ctx, config = {}) {
   }
 
   let duplicateInstance = false
+  function createPauseTool({ ctx, enabledFor, getTimeoutSeconds, ledger, budgetStore }) {
+    return {
+      name: 'pause_task',
+      description: '在任务未完成时请求暂停，而不是直接结束。必须由用户确认；确认后任务状态变为 paused，之后才允许说明当前进度。',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          reason: { type: 'string', description: '为什么需要暂停，以及当前进度和未完成项。' },
+        },
+        required: ['reason'],
+      },
+      output: {
+        schema: {
+          type: 'object', additionalProperties: false,
+          properties: {
+            decision: { type: 'string' },
+            proceed: { type: 'boolean' },
+          },
+          required: ['decision', 'proceed'],
+        },
+        render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+      },
+      async execute(args, exec) {
+        const agent = exec.agent
+        if (agent === undefined) throw new Error('pause_task requires a live agent')
+        if (!enabledFor(agent.session)) throw new Error('dsh-info-check is disabled for this conversation')
+        const reason = typeof args?.reason === 'string' ? args.reason.trim() : ''
+        if (reason === '') throw new Error('pause_task requires a reason')
+        const budget = await budgetStore.load(agent.session)
+        if (budget === undefined) throw new Error('dsh-info-check: 没有可暂停的任务状态。')
+        let result
+        try {
+          result = await ctx.userQuestions.askTimed({
+            questions: [{
+              id: 'dsh-info-check-pause',
+              header: 'dsh-info-check · 暂停任务',
+              question: '是否同意暂停当前任务？',
+              detail: reason,
+              options: [
+                { label: '同意暂停', description: '保留当前进度，结束本轮工作' },
+                { label: '继续执行', description: '不暂停，继续完成任务' },
+              ],
+            }],
+            agent,
+            signal: exec.signal,
+          }, exec.callId, getTimeoutSeconds() * 1000)
+        } catch (error) {
+          if (error?.name === 'AbortError') {
+            exec.concludeTurn()
+            return { decision: 'cancelled', proceed: false }
+          }
+          throw error
+        }
+        const selected = Array.isArray(result.answers?.[0]?.selected) ? result.answers[0].selected : []
+        if (result.pending === true || selected.length === 0 || !selected.includes('同意暂停')) {
+          return { decision: 'continue', proceed: true }
+        }
+        await budgetStore.pause(agent.session, { reason })
+        await ledger.append(agent.session, `任务暂停\n${reason}`, { type: 'task-paused' })
+        exec.concludeTurn()
+        return { decision: 'paused', proceed: false }
+      },
+      presentCall(args) {
+        return {
+          card: 'generic',
+          title: 'dsh-info-check · 暂停申请',
+          kind: 'other',
+          content: [{ type: 'text', text: typeof args?.reason === 'string' ? args.reason : '' }],
+        }
+      },
+    }
+  }
+
   const definitions = [
+    createPauseTool({ ctx, enabledFor, getTimeoutSeconds: () => currentSettings().timeoutSeconds, ledger, budgetStore }),
     createSituationTool({ ctx, enabledFor, budgetStore, ledger, getTimeoutSeconds: () => currentSettings().timeoutSeconds }),    createInfoCheckTool({ ctx, enabledFor, getMaxQuestions: () => currentSettings().maxQuestions, ledger, budgetStore }),
     createForecastBudgetTool({
       enabledFor,

@@ -5,6 +5,8 @@ pinned by `engines.dsh`.
 
 ## Unreleased
 
+- Action-evidence denials now instruct the agent to record and retry the same tool instead of skipping. Added a pause_task tool and a turn-stopping delivery gate: an active task cannot end before confirm_delivery or an approved pause.
+
 - Task archive entries show a state chip and the contractor session ID; material tools are locked until a fresh action-evidence entry exists, with state-order denials for acceptance, review, delivery, settlement and budget signing.
 
 - Supervisor prompts for later milestones now send only the task book and plan, relying on the same child's retained context instead of resending prior acceptances and reviews.

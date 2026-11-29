@@ -55,6 +55,7 @@ It does not replace model capability and does not guarantee success. It makes **
 After the budget plan is confirmed, the sidebar gains a **Task archive** entry. Each task appears as a collapsible item; click it to expand:
 
 - project objective;
+- delivery gate: a task cannot end without a successful confirm_delivery; if it must stop, use pause_task and wait for user approval, then the state becomes paused.
 - task title: info_check may provide an 8–24 character title; otherwise the first goal sentence is shortened automatically;
 - quality requirements;
 - scope boundaries;

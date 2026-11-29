@@ -443,6 +443,7 @@ window.__ModuleLoader__.load({
       'contract.workflow.review': '待预算审核',
       'contract.workflow.delivery': '待交付',
       'contract.workflow.settled': '已结算',
+      'contract.workflow.paused': '已暂停',
       'contract.terms': '验收与变更条款',
       'contract.term1': '每个里程碑完成后由甲方验收；未通过则返工。',
       'contract.term2': '范围或预算变更须经甲方确认；追加预算须单独批准。',
@@ -788,6 +789,7 @@ window.__ModuleLoader__.load({
       'contract.workflow.review': 'Budget review pending',
       'contract.workflow.delivery': 'Delivery pending',
       'contract.workflow.settled': 'Settled',
+      'contract.workflow.paused': 'Paused',
       'contract.terms': 'Acceptance and change terms',
       'contract.term1': 'The client accepts each completed milestone; failed acceptance means rework.',
       'contract.term2': 'Scope or budget changes need client confirmation; extra budget needs separate approval.',
@@ -3449,6 +3451,7 @@ window.__ModuleLoader__.load({
           return sections
         }
         const workflowFor = (contract) => {
+          if (contract?.paused) return 'paused'
           if (contract?.settlement) return 'settled'
           if (contract?.delivery) return 'delivery'
           if (contract?.pendingReview) return 'review'
