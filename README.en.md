@@ -65,6 +65,8 @@ After the budget plan is confirmed, the sidebar gains a **Task archive** entry. 
 - budget review records and a final settlement financial table (initial budget, extra, total, actual usage, variance, rating);
 - ledger timeline;
 - whether the budget is signed and the last update time;
+- workflow state: task book pending, budget pending, executing, budget review pending, delivery pending, settled;
+- contractor session ID: the current session ID is shown in the task book and task archive;
 - task number in `YYMMDDHHmm` (10 digits), e.g. `2601010100` means 2026-01-01 01:00.
 
 The header shows total tasks, signed, settled, and total budget, with search by task title, task number, or task-book content. Items are sorted by latest update; each task is stored separately and does not overwrite older tasks. The page refreshes every four seconds.

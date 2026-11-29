@@ -5,6 +5,8 @@ pinned by `engines.dsh`.
 
 ## Unreleased
 
+- Task archive entries show a state chip and the contractor session ID; material tools are locked until a fresh action-evidence entry exists, with state-order denials for acceptance, review, delivery, settlement and budget signing.
+
 - Supervisor prompts for later milestones now send only the task book and plan, relying on the same child's retained context instead of resending prior acceptances and reviews.
 - Action evidence stays in the task-archive subentry and is no longer appended to the ledger timeline.
 

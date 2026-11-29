@@ -1231,13 +1231,24 @@ export function apply(ctx, config = {}) {
   }
 
   const MATERIAL_TOOLS = new Set([
-    'write', 'edit', 'delete', 'move', 'pwsh', 'present',
+    'write', 'edit', 'delete', 'move', 'pwsh', 'present', 'subagent', 'subagent_fork', 'workflow',
     'plugin_manager', 'schedule_create', 'schedule_edit',
     'confirm_budget', 'review_budget', 'settle_budget',
     'accept_milestone', 'confirm_delivery', 'create_goal', 'update_goal',
   ])
   const lastMaterialAt = new Map()
   const guardStartedAt = Date.now()
+  const workflowDenial = (name, state) => {
+    const accepted = Array.isArray(state.acceptances) ? state.acceptances.length : 0
+    const milestones = Array.isArray(state.initial?.milestones) ? state.initial.milestones.length : 0
+    if (name === 'accept_milestone' && !state.signed) return 'dsh-info-check: 预算尚未签约，不能验收里程碑。'
+    if (name === 'accept_milestone' && state.pendingReview !== null && state.pendingReview !== undefined) return `dsh-info-check: 里程碑「${state.pendingReview}」还没有完成预算审核；先调用 review_budget。`
+    if (name === 'review_budget' && (state.pendingReview === null || state.pendingReview === undefined)) return 'dsh-info-check: 当前没有待预算审核的里程碑。'
+    if (name === 'confirm_delivery' && accepted < milestones) return `dsh-info-check: 还有 ${milestones - accepted} 个里程碑未验收，不能交付确认。`
+    if (name === 'confirm_budget' && state.signed) return 'dsh-info-check: 预算已经签约，不能再次提交预算方案。'
+    if (name === 'settle_budget' && !state.delivery) return 'dsh-info-check: 交付尚未确认，不能结算。'
+    return undefined
+  }
 
   ctx.effect(() => ctx.on('tools/pre-execute', async (exec, next) => {
     if (!MATERIAL_TOOLS.has(exec.name) || exec.agent === undefined) return next()
@@ -1253,6 +1264,8 @@ export function apply(ctx, config = {}) {
         reason: 'dsh-info-check: 每次实质操作前必须先写出“依据：[来源] - [条款/参数] - [操作]”并调用 record_action_evidence；上一里程碑的记录不能代替当前操作。',
       }
     }
+    const blocked = workflowDenial(exec.name, loaded.state)
+    if (blocked !== undefined) return { kind: 'deny', reason: blocked }
     lastMaterialAt.set(String(exec.agent.session.id), Date.now())
     return next()
   }), 'dsh-info-check: per-action evidence guard')
@@ -1405,13 +1418,15 @@ export function apply(ctx, config = {}) {
           const quality = retrospective.standardFor(agent.session)
           const budget = budgetStore.standardFor(agent.session)
           const policy = defaultPolicy(currentSettings())
+          const sessionId = String(agent.session?.id ?? '')
+          const sessionSection = sessionId === '' ? '' : `\n\n## 乙方会话\n\n乙方 session ID：${sessionId}\n`;
           const qualitySection = quality === ''
             ? ''
             : `\n\n## 用户工作质量标准（来自本地台账复盘）\n\n${quality}`
           const budgetSection = budget === ''
             ? ''
             : `\n\n## 用户预算标准（来自本地预算结算）\n\n${budget}`
-          return `${policy}${qualitySection}${budgetSection}`
+          return `${sessionSection}${policy}${qualitySection}${budgetSection}`
         },
       })
     } catch (error) {

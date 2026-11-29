@@ -437,6 +437,12 @@ window.__ModuleLoader__.load({
       'contract.settlementDone': '预算结算',
       'contract.client': '甲方：用户',
       'contract.contractor': '乙方：Agent',
+      'contract.workflow.taskbook': '待任务书',
+      'contract.workflow.budget': '待预算',
+      'contract.workflow.executing': '执行中',
+      'contract.workflow.review': '待预算审核',
+      'contract.workflow.delivery': '待交付',
+      'contract.workflow.settled': '已结算',
       'contract.terms': '验收与变更条款',
       'contract.term1': '每个里程碑完成后由甲方验收；未通过则返工。',
       'contract.term2': '范围或预算变更须经甲方确认；追加预算须单独批准。',
@@ -776,6 +782,12 @@ window.__ModuleLoader__.load({
       'contract.settlementDone': 'Budget settled',
       'contract.client': 'Client: User',
       'contract.contractor': 'Contractor: Agent',
+      'contract.workflow.taskbook': 'Task book pending',
+      'contract.workflow.budget': 'Budget pending',
+      'contract.workflow.executing': 'Executing',
+      'contract.workflow.review': 'Budget review pending',
+      'contract.workflow.delivery': 'Delivery pending',
+      'contract.workflow.settled': 'Settled',
       'contract.terms': 'Acceptance and change terms',
       'contract.term1': 'The client accepts each completed milestone; failed acceptance means rework.',
       'contract.term2': 'Scope or budget changes need client confirmation; extra budget needs separate approval.',
@@ -3258,7 +3270,7 @@ window.__ModuleLoader__.load({
         .ic-contract-page .ic-card-entry summary::-webkit-details-marker{display:none}
         .ic-contract-page .ic-card-entry summary:hover{background:var(--arc-surface-2)}
         .ic-contract-page .ic-card-entry[open] summary{border-bottom:1px solid var(--arc-line-2);background:var(--arc-surface-2)}
-        .ic-contract-page .ic-card-entry-title{min-width:0;flex:1;font-weight:600;color:var(--arc-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .ic-contract-page .ic-contract-entry-flow{font-size:10.5px;color:var(--arc-brand);border:1px solid var(--arc-line);border-radius:999px;padding:2px 7px;white-space:nowrap}.ic-contract-page .ic-contract-party{overflow-wrap:anywhere}.ic-contract-page .ic-card-entry-title{min-width:0;flex:1;font-weight:600;color:var(--arc-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .ic-contract-page .ic-card-entry-meta{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:var(--arc-ink-3);white-space:nowrap}
         .ic-contract-page .ic-card-entry-chevron{color:var(--arc-ink-3);font-size:15px;transition:transform .15s;flex:none}
         .ic-contract-page .ic-card-entry[open] .ic-card-entry-chevron{transform:rotate(90deg)}
@@ -3436,6 +3448,14 @@ window.__ModuleLoader__.load({
           }
           return sections
         }
+        const workflowFor = (contract) => {
+          if (contract?.settlement) return 'settled'
+          if (contract?.delivery) return 'delivery'
+          if (contract?.pendingReview) return 'review'
+          if (contract?.signed) return 'executing'
+          if (contract?.proposal) return 'budget'
+          return 'taskbook'
+        }
         const titleFor = (contract) => {
           const stored = typeof contract?.taskTitle === 'string' ? contract.taskTitle.trim() : ''
           if (stored !== '') return stored
@@ -3547,7 +3567,7 @@ window.__ModuleLoader__.load({
             React.createElement('div', { className: 'ic-contract-meta' },
               taskNumberFor(contract) === '' ? null : React.createElement('span', null, `${t('contract.taskNumber')} #${taskNumberFor(contract)}`),
               React.createElement('span', null, t('contract.client')),
-              React.createElement('span', null, t('contract.contractor'))),
+              React.createElement('span', { className: 'ic-contract-party' }, `${t('contract.contractor')}${typeof contract?.sessionId === 'string' && contract.sessionId !== '' ? ` · ${contract.sessionId}` : ''}`)),
             sections.length > 0
               ? sections.map(section => React.createElement('div', { key: section.label, className: 'ic-contract-section' },
                 React.createElement('h3', null, section.label),
@@ -3787,6 +3807,7 @@ window.__ModuleLoader__.load({
             React.createElement('span', { className: 'ic-contract-entry-arrow' }, '›'),
             taskNumberFor(contract) === '' ? null : React.createElement('span', { className: 'ic-contract-entry-no' }, `#${taskNumberFor(contract)}`),
             React.createElement('span', { className: 'ic-contract-entry-title' }, titleFor(contract)),
+            React.createElement('span', { className: 'ic-contract-entry-flow' }, t(`contract.workflow.${workflowFor(contract)}`)),
             React.createElement('span', { className: `ic-contract-entry-status${contract?.signed ? '' : ' pending'}` },
               contract?.signed ? t('contract.signed') : t('contract.unsigned')),
             React.createElement('span', { className: 'ic-contract-entry-budget' }, `¥${(total + extra).toFixed(2)}`),
