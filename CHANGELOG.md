@@ -5,6 +5,9 @@ pinned by `engines.dsh`.
 
 ## Unreleased
 
+- Supervisor prompts for later milestones now send only the task book and plan, relying on the same child's retained context instead of resending prior acceptances and reviews.
+- Action evidence stays in the task-archive subentry and is no longer appended to the ledger timeline.
+
 - Task archive entries now show a short task title. info_check accepts an optional title; older tasks fall back to a cleaned, truncated first goal line.
 
 - Settlement and budget reviews now require the live usage-billing measurement and use the task delta from the signed baseline; they fail closed instead of accepting a planned amount when measurement is unavailable.

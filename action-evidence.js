@@ -62,10 +62,6 @@ export function createActionEvidenceTool({ enabledFor, budgetStore, ledger }) {
       const summary = typeof args?.summary === 'string' ? args.summary.trim().slice(0, 1200) : ''
       const milestone = typeof args?.milestone === 'string' ? args.milestone.trim().slice(0, 200) : ''
       await budgetStore.recordActionEvidence(agent.session, { basis, summary, milestone })
-      await ledger.append(agent.session, `行动依据\n${basis.map(item => `- ${item.source} - ${item.reference} - ${item.action}`).join('\n')}`, {
-        type: 'action-evidence',
-        count: basis.length,
-      }).catch(() => {})
       return { recorded: true, count: basis.length }
     },
     presentCall(args) {

@@ -3716,7 +3716,6 @@ window.__ModuleLoader__.load({
           acceptances.forEach(item => addTimeline(item.at, `${t('contract.report')} · ${item.milestone}`, `${decisionText(item.decision)}${item.summary ? ` · ${item.summary}` : ''}`))
           budgetReviews.forEach(item => addTimeline(item.at, `${t('contract.budgetReview')} · ${item.milestone}`, `¥${Number(item.spent || 0).toFixed(2)}${Number(item.requestedExtra || 0) > 0 ? ` · +¥${Number(item.requestedExtra).toFixed(2)}` : ''}`))
           situations.forEach(item => addTimeline(item.at, t('contract.situation'), item.question ?? ''))
-          actionEvidence.forEach(item => addTimeline(item.at, t('contract.actionEvidence'), (item.basis ?? []).map(row => `${row.source} - ${row.reference} - ${row.action}`).join('\n')))
           audits.forEach(item => addTimeline(item.at, `${t('contract.audit')} · ${item.kind === 'delivery' ? t('contract.delivery') : t('contract.settlement')}`, item.summary ?? ''))
           if (delivery) addTimeline(delivery.at, t('contract.deliveryConfirmed'), delivery.delivered ?? '')
           if (settlement) addTimeline(settlement.at, t('contract.settlementDone'), `${t('contract.finalSpent')} ¥${Number(settlement.finalSpent || 0).toFixed(2)}`)
