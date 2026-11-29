@@ -1274,8 +1274,9 @@ export function apply(ctx, config = {}) {
     const agent = payload?.agent
     if (agent === undefined || !enabledFor(agent.session)) return
     const loaded = await budgetStore.load(agent.session)
-    if (loaded === undefined || loaded.state.delivery !== null || loaded.state.paused !== null) return
+    if (loaded === undefined || loaded.state.delivery || loaded.state.paused) return
     if (loaded.state.taskBook === '') return
+    await budgetStore.interrupt(agent.session, '会话在交付确认或暂停批准前结束，已标记为中断。').catch(() => {})
     agent.inject({
       id: `dsh-info-check-final-gate-${Date.now()}`,
       role: 'user',

@@ -5,6 +5,8 @@ pinned by `engines.dsh`.
 
 ## Unreleased
 
+- Added an interrupted task state for sessions that stop before delivery or an approved pause, and repaired task 2611291859's persisted state.
+
 - Action-evidence denials now instruct the agent to record and retry the same tool instead of skipping. Added a pause_task tool and a turn-stopping delivery gate: an active task cannot end before confirm_delivery or an approved pause.
 
 - Task archive entries show a state chip and the contractor session ID; material tools are locked until a fresh action-evidence entry exists, with state-order denials for acceptance, review, delivery, settlement and budget signing.
