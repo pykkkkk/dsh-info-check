@@ -3,7 +3,7 @@
 All notable user-facing changes are documented here. DSH compatibility is
 pinned by `engines.dsh`.
 
-## 0.3.4 — unreleased (local, not published)
+## 0.3.4 — 2026-12-02
 
 - Added the task-mode gate: with dsh-info-check enabled, a new task first asks "manage as an engineering task?" through `task_mode_check`. Choosing "manage" starts the task book, budget, milestone, and action-evidence flow; choosing "run directly" keeps plain chat with no task cards or evidence lock, while error retry still applies. The gate denies material tools until the user chooses, and task-mode denials are terminal for error retry.
 - Added "预算的充分使用" (full budget utilization): after the last milestone is accepted and before delivery, the signed budget is compared with the whole-session cost. Below 50% with the audit enabled, the audit deepens its review; otherwise the delivery result lists executable extra checks. Extra spend is capped at 20% of the signed budget; once the cap is reached, extra work stops and only delivery and settlement may continue. When triggered, the delivery card and ledger record the ratio, cap, and remaining allowance; otherwise only the delivery record holds it.
