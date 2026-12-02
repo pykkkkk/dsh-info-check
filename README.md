@@ -1,6 +1,6 @@
 <h1><img src="icon.svg" alt="dsh-info-check 图标" width="36" height="36" align="middle" /> dsh-info-check</h1>
 
-[![version](https://img.shields.io/badge/version-0.3.3-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
+[![version](https://img.shields.io/badge/version-0.3.4-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
 [![license](https://img.shields.io/badge/license-MIT-4D6BFE?style=flat-square&labelColor=1F1F1F)](LICENSE)
 [![platform](https://img.shields.io/badge/platform-DSH%20Web-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
 [![DSH 版本](https://img.shields.io/badge/DSH%E7%89%88%E6%9C%AC-0.2.2--rc.5-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
@@ -17,7 +17,7 @@ Agent 接到任务后直接进入执行，理解偏差往往到交付时才暴�
 
 ## 快速开始 / Quick start
 
-1. 在 DSH 插件页安装 `dsh-info-check@0.3.3`，或在终端执行 `npm install dsh-info-check@0.3.3`。
+1. 在 DSH 插件页安装 `dsh-info-check@0.3.4`，或在终端执行 `npm install dsh-info-check@0.3.4`。
 2. 重新加载插件，在当前对话打开“信息核对”开关，或执行 `/dsh-info-check on`。
 3. 直接提出任务；agent 会先给任务书，再给预算方案，然后逐里程碑验收，最后交付和结算。
 
@@ -258,7 +258,7 @@ dsh-info-check
 也可以使用 npm：
 
 ```sh
-npm install dsh-info-check@0.3.3
+npm install dsh-info-check@0.3.4
 ```
 
 安装后刷新页面。标题旁会出现一个带下划线的 **信息核对** 开关。

@@ -1,6 +1,6 @@
 <h1><img src="icon.svg" alt="dsh-info-check icon" width="36" height="36" align="middle" /> dsh-info-check</h1>
 
-[![Version](https://img.shields.io/badge/version-0.3.3-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
+[![Version](https://img.shields.io/badge/version-0.3.4-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
 [![License](https://img.shields.io/badge/license-MIT-4D6BFE?style=flat-square&labelColor=1F1F1F)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-DSH%20Web-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
 [![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
@@ -15,7 +15,7 @@ dsh-info-check adds four confirmation points to the workflow, so you can review 
 
 ## Quick start
 
-1. Install `dsh-info-check@0.3.3` from the DSH plugin page, or run `npm install dsh-info-check@0.3.3`.
+1. Install `dsh-info-check@0.3.4` from the DSH plugin page, or run `npm install dsh-info-check@0.3.4`.
 2. Reload the plugin and turn on **Info checker** in the current conversation, or run `/dsh-info-check on`.
 3. Give the agent a task. It will present a task book, a budget plan, per-milestone acceptance, and finally delivery and settlement.
 
@@ -256,7 +256,7 @@ dsh-info-check
 Or use npm:
 
 ```sh
-npm install dsh-info-check@0.3.3
+npm install dsh-info-check@0.3.4
 ```
 
 Refresh the page after installing. A small underlined **Info checker** switch will appear next to the agent preset.

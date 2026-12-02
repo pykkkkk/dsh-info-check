@@ -6,44 +6,27 @@ All notable user-facing changes are documented here. DSH compatibility is pinned
 
 ## 0.3.4 — 2026-12-02
 
-- Added the task-mode gate: with dsh-info-check enabled, a new task first asks "manage as an engineering task?" through `task_mode_check`. Choosing "manage" starts the task book, budget, milestone, and action-evidence flow; choosing "run directly" keeps plain chat with no task cards or evidence lock, while error retry still applies. The gate denies material tools until the user chooses, and task-mode denials are terminal for error retry.
-  - 中文：新增任务模式门禁。启用 dsh-info-check 后，新任务先通过 `task_mode_check` 询问“这次是否作为工程任务管理”。选择“作为任务管理”进入任务书、预算、里程碑与行动依据流程；选择“直接执行”保持普通对话，不弹任务卡、不要求行动依据，但 error retry 仍然生效。用户选择前门禁拒绝实质操作；任务模式拒绝对 error retry 属于终止错误。
-- Added "预算的充分使用" (full budget utilization): after the last milestone is accepted and before delivery, the signed budget is compared with the whole-session cost. Below 50% with the audit enabled, the audit deepens its review; otherwise the delivery result lists executable extra checks. Extra spend is capped at 20% of the signed budget; once the cap is reached, extra work stops and only delivery and settlement may continue. When triggered, the delivery card and ledger record the ratio, cap, and remaining allowance; otherwise only the delivery record holds it.
-  - 中文：新增“预算的充分使用”。最后一个里程碑验收后、交付前，按“会话总费用 ÷ 签约总预算”比较使用情况。低于 50% 且审计开启时，审计加深审查；审计关闭时，交付结果返回可执行的加强项。额外使用上限为签约总预算的 20%，到上限后停止额外工作，只允许交付与结算。触发时交付卡与台账记录使用率、上限与剩余额度；未触发时只写交付记录。
-- Added the separate `dsh-info-check/error-retry` bundle component: every failed tool call gets a retry-first instruction (retry unchanged -> analyze and fix -> change approach or report), with a configurable 2-8 failure limit and exclusions for user cancellations and approval rejections. Action-evidence denials now carry a structured `ACTION_EVIDENCE_REQUIRED` error so the same component can require "record the basis, then retry the identical call".
-  - 中文：新增独立的 `dsh-info-check/error-retry` 组件。任何工具失败都先原样重试，再次失败先分析并修正，达到上限后换做法或报告；上限可设 2–8 次，用户取消与审批拒绝不触发。行动依据拒绝带 `ACTION_EVIDENCE_REQUIRED` 结构化错误，组件据此要求“先补记依据，再原样重试同一调用”。
-- Debugged the error-retry chain: the stale action-evidence test now asserts the current contract (evidence lives in the task archive, not the ledger timeline), the unused host import was removed, and rejected action-evidence calls carry structured error identity.
-  - 中文：调试 error retry 链路：过期测试改为断言当前契约（行动依据只进任务档案，不进台账时间线），移除宿主未使用的导入，行动依据拒绝带结构化错误身份。
-- Added an interrupted task state for sessions that stop before delivery or an approved pause, and repaired task 2611291859's persisted state.
-  - 中文：新增“已中断”任务状态，用于交付或获准暂停前就结束的会话；并修复任务 2611291859 的持久化状态。
-- Action-evidence denials now instruct the agent to record and retry the same tool instead of skipping. Added a pause_task tool and a turn-stopping delivery gate: an active task cannot end before confirm_delivery or an approved pause.
-  - 中文：行动依据拒绝时要求 agent 补记依据并原样重试，而不是跳过。新增 `pause_task` 与 turn-stopping 交付门禁：任务未调用 `confirm_delivery` 或未获准暂停前不能结束。
-- Task archive entries show a state chip and the contractor session ID; material tools are locked until a fresh action-evidence entry exists, with state-order denials for acceptance, review, delivery, settlement and budget signing.
-  - 中文：任务档案显示状态标签与乙方 session ID；没有新的行动依据前锁定实质工具，并对验收、审核、交付、结算与预算签约按状态顺序拒绝。
-- Supervisor prompts for later milestones now send only the task book and plan, relying on the same child's retained context instead of resending prior acceptances and reviews.
-  - 中文：后续里程碑的监理提示词只发送任务书与计划，复用同一子 agent 的上下文，不再重发此前的验收与审核记录。
-- Action evidence stays in the task-archive subentry and is no longer appended to the ledger timeline.
-  - 中文：行动依据只保留在任务档案子条目中，不再追加到台账时间线。
-- Task archive entries now show a short task title. info_check accepts an optional title; older tasks fall back to a cleaned, truncated first goal line.
-  - 中文：任务档案显示短标题；`info_check` 支持可选标题，旧任务回退为清理并截断后的首句目标。
-- Settlement and budget reviews now require the live usage-billing measurement and use the task delta from the signed baseline; they fail closed instead of accepting a planned amount when measurement is unavailable.
-  - 中文：结算与预算审核要求 usage-billing 实时计量，并使用签约基线后的任务增量；计量不可用时失败关闭，而不是接受计划金额。
-- Added a `tools/pre-execute` guard that requires a fresh `record_action_evidence` entry before every material operation, so one milestone summary cannot authorize multiple actions.
-  - 中文：新增 `tools/pre-execute` 门禁，每次实质操作前都要求一条新的 `record_action_evidence`，一条里程碑摘要不能授权多次操作。
-- `/dsh-info-check status` now reports the effective supervisor and audit switches for diagnosing stale plugin configuration.
-  - 中文：`/dsh-info-check status` 现在报告实际生效的监理与审计开关，便于诊断过期插件配置。
-- Action evidence is split into the separate `dsh-info-check/action-evidence` bundle component; the shared core service exposes the same store and ledger.
-  - 中文：行动依据拆为独立的 `dsh-info-check/action-evidence` 组件；共享核心服务暴露同一份存储与台账。
-- User-visible action evidence: before material operations the agent reports `依据：[来源] - [条款/参数] - [操作]` in ordinary text, records the same entries with `record_action_evidence`, archives them as a task-archive subentry, and the audit agent checks the evidence list.
-  - 中文：用户可见的行动依据：实质操作前用普通正文写出“依据：[来源] - [条款/参数] - [操作]”，用 `record_action_evidence` 归档同样条目，作为任务档案子条目，并由审计 agent 检查该列表。
-- Local HTTP routes now reject cross-origin and mismatched Host requests; standards writes require JSON and return generic errors.
-  - 中文：本地 HTTP 路由拒绝跨域与 Host 不匹配的请求；标准写入要求 JSON，并返回通用错误。
-- Client peer dependency, icon, and reproducible script gates are declared; duplicate policy/tool registration is handled idempotently.
-  - 中文：声明客户端 peer 依赖、图标与可复现脚本门禁；重复的策略/工具注册按幂等处理。
-- Situation alignment answers, including boundary confirmations, are treated as a pause inside the task rather than a terminal response; the agent is instructed to continue execution and only end when the task is genuinely complete or the user pauses.
-  - 中文：情况对接答复（含边界确认）视为任务内暂停，而不是终止响应；要求 agent 继续执行，只有任务真正完成或用户暂停才结束。
-- Added `docs/REFERENCES.md` with verifiable academic citations and explicit notes that the forecast formulas are engineering approximations; added software acknowledgements in `THIRD_PARTY_NOTICES.md`.
-  - 中文：新增 `docs/REFERENCES.md`，记录可核验的学术引用，并明确预测公式是工程近似；在 `THIRD_PARTY_NOTICES.md` 增加软件致谢。
+本版本新增任务模式询问与“预算的充分使用”，并收敛错误重试与任务档案。
+
+### 新增
+
+- 任务模式询问：新任务先问是否作为工程任务管理；直接执行时不弹任务卡、不要求行动依据，error retry 仍生效。
+- 预算的充分使用：末个里程碑后按会话费用检查使用率；低于 50% 且审计开启时加深审查，额外使用上限 20%。
+- error retry 独立组件：失败先原样重试，再分析修正，默认 3 次上限。
+- 任务档案：`task_archive` 只读查询，会话只留摘要。
+- 监理与审计职责移入 `skills/*/SKILL.md`。
+
+### 修复
+
+- 行动依据只进任务档案，不再写台账时间线。
+- 结算与预算审核使用实测任务增量，计量不可用时失败关闭。
+- 后续里程碑的监理提示只发任务书与计划。
+
+### 验证
+
+- 隐私检查：0 项发现。
+- 12 个测试、self-check 55 项通过。
+- 兼容 DSH 0.2.2-rc.5。
 
 ## 0.3.3 — 2026-11-27
 
