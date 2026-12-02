@@ -47,6 +47,7 @@ It does not replace model capability and does not guarantee success. It makes **
 | Acceptance | Requires files and evidence for each milestone before the next step. |
 | Supervisor / audit | Optional independent subagents check completion and numbers against the contract. |
 | Action evidence | Records source, clause, and operation before every material action for later review. |
+| Error retry | Retries a failed call unchanged first, then analyzes the cause; at the limit the agent must change approach or report, never skip silently. |
 
 ## Task archive page
 
@@ -107,6 +108,48 @@ When enabled, before the delivery confirmation and budget settlement cards open,
 - appends a `faithful / issues` verdict to the card and writes it to the task ledger timeline.
 
 The audit is an advisory gate, not a replacement for the agent's work. If the subagent cannot start, the card shows an "audit unavailable" warning rather than silently passing. When the supervisor is enabled, the audit becomes a lightweight check of key completion claims and figures only, avoiding duplicate deep review.
+
+## Task archive and context compression
+
+Task book, budget, acceptance, action evidence, delivery, and settlement details live in the task archive; the conversation keeps only a one-line summary and the task number. Call `task_archive` when a detail is needed:
+
+1. `overview`: task number, title, milestones, accepted items, and current state;
+2. `contract` / `budget`: the task book and budget/review records;
+3. `acceptances` / `evidence`: acceptance reports and action evidence;
+4. `delivery` / `settlement`: delivery confirmation and settlement;
+5. Pass `taskNumber` to read a historical task; omit it for the current session.
+
+## Supervisor and auditor skills
+
+The supervisor subagent receives the `dic-agent-supervisor` skill: process completion, contract coverage, evidence, missing items, boundaries, and rework signals.
+The auditor subagent receives the `dic-agent-auditor` skill: it checks the rationality and legality of actions from action evidence plus supervisor opinions and changes.
+Their duties live in `skills/*/SKILL.md`; prompts only carry contract, milestone, and execution data instead of repeating the duties.
+
+## Task mode and full budget utilization
+
+When dsh-info-check is on for a conversation, each new task first opens a **task mode** card asking whether to manage it as an engineering task.
+
+1. **Manage as a task**: task book -> budget sign-off -> milestone acceptance -> delivery and settlement, with action evidence before every material operation.
+2. **Run directly**: plain chat with no task book, budget, milestone, or evidence cards; failed tools still follow error retry.
+3. Timeout or closing the card means "run directly". Before the user chooses, the gate denies material tools so the question cannot be skipped.
+4. In direct mode each new user prompt asks again, because plain chat has no task boundary; calls inside one task do not ask twice.
+
+**Full budget utilization**: after the last milestone is accepted and before delivery, the plugin compares the whole-session cost with the signed total budget.
+
+1. Below 50% with the audit enabled, the audit subagent deepens its review (boundaries, regression, evidence consistency); with the audit disabled, the delivery result returns an executable checklist (utilization_tasks).
+2. Extra spend from that work is capped at 20% of the signed budget; once the cap is reached, extra work stops and only delivery and settlement continue.
+3. When triggered, the delivery card and ledger record the ratio, cap, spent extra, and remaining allowance (otherwise only the delivery record holds it); the client can still refuse or pause.
+
+## Error-retry component
+
+`dsh-info-check/error-retry` is a separate bundle component, on by default, that handles every failed tool call:
+
+1. **First failure**: retry the identical call (same tool, same arguments); do not switch tools, change paths, drop steps, or end the task with a summary.
+2. **Second failure**: write the cause, what the previous call got wrong, and the corrected approach in the reply, then retry with the fix.
+3. **Before the limit (when it is set to 4 or higher)**: consecutive failures must change the approach, or report the blocker via `situation_check` / `pause_task`.
+4. **At the limit**: blind retries stop; the agent must change approach or report the unfinished step.
+
+Action-evidence denials carry the `ACTION_EVIDENCE_REQUIRED` error code, so the component explicitly requires "record the basis with `record_action_evidence`, then retry the identical call". User cancellations, approval rejections, and interruptions are not failures and never trigger a retry. The limit is configurable from 2 to 8 (default 3). The component is active only while dsh-info-check is enabled for the conversation.
 
 ## Supervisor subagent
 
@@ -300,6 +343,7 @@ Global settings include:
 
 - UI language: Auto / 中文 / English;
 - Supervisor subagent;
+- error retry on/off and limit (2-8, default 3): a failed call is retried unchanged once, then the next attempt must follow an analysis of the cause;
 - Tool/background timeout: 180 seconds by default; on expiry the wait is aborted and background work is stopped. Supervisor/audit subagents are exempt;
 
 - the number of milestones;

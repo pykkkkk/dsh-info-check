@@ -3,3 +3,5 @@
       name: 'dsh-info-check'
     - id: dsh-info-check-action-evidence
       name: 'dsh-info-check/action-evidence'
+    - id: dsh-info-check-error-retry
+      name: 'dsh-info-check/error-retry'

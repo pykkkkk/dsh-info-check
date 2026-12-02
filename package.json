@@ -1,6 +1,6 @@
 {
   "name": "dsh-info-check",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "publishConfig": {
     "access": "public"
   },
@@ -46,6 +46,7 @@
   "exports": {
     ".": "./index.js",
     "./action-evidence": "./action-evidence.js",
+    "./error-retry": "./error-retry.js",
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
@@ -53,8 +54,10 @@
   "files": [
     "index.js",
     "action-evidence.js",
+    "error-retry.js",
     "client.js",
     "lib",
+    "skills",
     "cordis.patch.yml",
     "locale/*.json",
     "docs",

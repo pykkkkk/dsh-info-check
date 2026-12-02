@@ -11,6 +11,9 @@ window.__ModuleLoader__.load({
 
     const NS = 'dsh-info-check'
     const BRIEF_ID = 'intent-brief'
+    const TASK_MODE_ID = 'task-mode'
+    const TASK_MODE_MANAGED = '作为任务管理（推荐）'
+    const TASK_MODE_DIRECT = '直接执行'
     const SITUATION_ID = 'situation-check'
     const SITUATION_SKIP = '__situation_skip__'
     const MILESTONE_ID = 'milestone-confirm'
@@ -337,6 +340,13 @@ window.__ModuleLoader__.load({
       'panel.boundaryTitle': '边界核对',
       'panel.boundaryDesc': '关键范围、地区、数据或验收口径发生变化，请先确认。',
       'panel.situationDesc': '执行中遇到不确定的问题，请给出选择或意见。',
+      'panel.taskModeTitle': '任务模式',
+      'panel.taskModeDesc': '这次请求要作为工程任务管理吗？',
+      'panel.taskModeManaged': '作为任务管理',
+      'panel.taskModeManagedDesc': '任务书 → 预算签约 → 里程碑验收 → 交付结算；每个实质操作前记录行动依据。',
+      'panel.taskModeDirect': '直接执行',
+      'panel.taskModeDirectDesc': '按普通对话完成，不弹任务书/预算/里程碑，也不要求行动依据；工具失败仍按 error retry 重试。',
+      'panel.taskModeSkip': '跳过，直接执行',
       'panel.situationQuestion': '当前问题',
       'panel.situationSuggestions': 'Agent 的建议',
       'panel.situationOpinion': '你的意见',
@@ -536,6 +546,10 @@ window.__ModuleLoader__.load({
       'settings.auditAgentHint': '交付确认和预算结算卡弹出前，由子 agent 对照执行记录核对内容是否如实；开启监理时自动降为轻量复核。',
       'settings.supervisorAgent': '监理子 Agent',
       'settings.supervisorAgentHint': '每个里程碑验收前，独立监理先按合同审查完成内容与证据；未通过不会弹验收卡。',
+      'settings.errorRetry': '错误重试',
+      'settings.errorRetryHint': '任何工具失败先原样重试一次；第二次失败先分析原因；达到上限必须换做法或求助，禁止静默跳过。',
+      'settings.errorRetryLimit': '重试上限',
+      'settings.errorRetryLimitHint': '同一工具连续失败达到这个次数后停止盲目重试，要求换做法或暂停报告。',
       'settings.current': '当前对话',
       'settings.currentOn': '已开启',
       'settings.currentOff': '已关闭',
@@ -684,6 +698,13 @@ window.__ModuleLoader__.load({
       'panel.boundaryTitle': 'Boundary check',
       'panel.boundaryDesc': 'A key scope, region, data, or acceptance condition is changing; confirm it first.',
       'panel.situationDesc': 'The agent is unsure; choose a suggestion or add your opinion.',
+      'panel.taskModeTitle': 'Task mode',
+      'panel.taskModeDesc': 'Should this request be managed as an engineering task?',
+      'panel.taskModeManaged': 'Manage as a task',
+      'panel.taskModeManagedDesc': 'Task book -> budget sign-off -> milestone acceptance -> delivery and settlement; record action evidence before each material operation.',
+      'panel.taskModeDirect': 'Run directly',
+      'panel.taskModeDirectDesc': 'Run as plain chat with no task book, budget, milestones, or action evidence; failed tools still follow error retry.',
+      'panel.taskModeSkip': 'Skip and run directly',
       'panel.situationQuestion': 'Current question',
       'panel.situationSuggestions': 'Agent suggestions',
       'panel.situationOpinion': 'Your opinion',
@@ -884,6 +905,10 @@ window.__ModuleLoader__.load({
       'settings.auditAgentHint': 'Before delivery and settlement cards, a subagent checks the claims against the execution record; with the supervisor enabled it performs a lightweight check only.',
       'settings.supervisorAgent': 'Supervisor subagent',
       'settings.supervisorAgentHint': 'Before each milestone acceptance, an independent supervisor checks the work and evidence against the contract; a failed review blocks the acceptance card.',
+      'settings.errorRetry': 'Error retry',
+      'settings.errorRetryHint': 'Retry a failed call unchanged first. On a second failure, analyze the cause before retrying. At the limit, change approach or report the blocker; never skip silently.',
+      'settings.errorRetryLimit': 'Retry limit',
+      'settings.errorRetryLimitHint': 'Consecutive failures allowed before blind retries stop and the agent must change approach or report.',
       'settings.current': 'This conversation',
       'settings.currentOn': 'On',
       'settings.currentOff': 'Off',
@@ -2448,6 +2473,51 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function createTaskModePanel(ctx) {
+      return function TaskModePanel({ pending }) {
+        const snapshot = usePending(pending)
+        const base = useCountdownBase(snapshot)
+        const t = useTranslate(ctx)
+        const question = pending.questions.find(item => item !== null && item.id === TASK_MODE_ID)
+        const [busy, setBusy] = React.useState(false)
+        const [error, setError] = React.useState('')
+        if (snapshot.closed) return null
+        const choose = (label) => {
+          if (busy) return
+          setBusy(true)
+          setError('')
+          pending.answer({ answers: [{ id: TASK_MODE_ID, selected: [label] }] }).catch(() => {
+            setBusy(false)
+            setError(t('panel.failed'))
+          })
+        }
+        const options = [
+          [TASK_MODE_MANAGED, 'panel.taskModeManaged', 'panel.taskModeManagedDesc'],
+          [TASK_MODE_DIRECT, 'panel.taskModeDirect', 'panel.taskModeDirectDesc'],
+        ]
+        const footer = React.createElement(RippleButton, {
+          className: 'ic-btn ic-btn-ghost', disabled: busy, onClick: () => choose(TASK_MODE_DIRECT),
+        }, t('panel.taskModeSkip'))
+        return React.createElement(ModalShell, null, PanelShell({
+          t,
+          title: t('panel.taskModeTitle'),
+          description: t('panel.taskModeDesc'),
+          countdown: countdownNode(t, snapshot, base),
+          onClose: () => choose(TASK_MODE_DIRECT),
+          error,
+          footer,
+          children: React.createElement(React.Fragment, null,
+            question?.detail ? React.createElement('div', { className: 'ic-situ-context' }, question.detail) : null,
+            React.createElement('div', { className: 'ic-opts' }, options.map(([label, titleKey, descKey]) => React.createElement(RippleButton, {
+              key: label,
+              className: 'ic-opt',
+              disabled: busy,
+              onClick: () => choose(label),
+            }, React.createElement('b', null, t(titleKey)), React.createElement('span', null, t(descKey)))))),
+        }))
+      }
+    }
+
     function createPanel(ctx) {
       const IntentPanel = createIntentPanel(ctx)
       const MilestonePanel = createMilestonePanel(ctx)
@@ -2487,9 +2557,11 @@ window.__ModuleLoader__.load({
       const BudgetReviewPanel = createBudgetReviewPanel(ctx)
       const BudgetSettlementPanel = createBudgetSettlementPanel(ctx)
       const SituationPanel = createSituationPanel(ctx)
+      const TaskModePanel = createTaskModePanel(ctx)
       return function InfoCheckerPanel(props) {
         const matched = props.matched
         if (matched.kind === 'intent') return React.createElement(IntentPanel, { pending: matched.pending })
+        if (matched.kind === 'task-mode') return React.createElement(TaskModePanel, { pending: matched.pending })
         if (matched.kind === 'situation') return React.createElement(SituationPanel, { pending: matched.pending })
         if (matched.kind === 'milestone') return React.createElement(MilestonePanel, { pending: matched.pending })
         if (matched.kind === 'budget-proposal') return React.createElement(BudgetPlanPanel, { pending: matched.pending, sessionId: props.sessionId })
@@ -2520,6 +2592,8 @@ window.__ModuleLoader__.load({
         autoRetrospective: source.autoRetrospective !== false,
         auditAgent: source.auditAgent === true,
         supervisorAgent: source.supervisorAgent === true,
+        errorRetry: source.errorRetry !== false,
+        errorRetryLimit: clamp(source.errorRetryLimit, 2, 8, 3),
         toolTimeoutSeconds: clamp(source.toolTimeoutSeconds, 30, 3600, 180),
         language: source.language === 'zh' || source.language === 'en' ? source.language : 'auto',
         supervisionMode: source.supervisionMode === 'advisory' ? 'advisory' : 'strict',
@@ -2586,6 +2660,8 @@ window.__ModuleLoader__.load({
           autoRetrospective: true,
           auditAgent: false,
           supervisorAgent: false,
+          errorRetry: true,
+          errorRetryLimit: 3,
           toolTimeoutSeconds: 180,
           language: 'auto',
           supervisionMode: 'strict',
@@ -3022,6 +3098,33 @@ window.__ModuleLoader__.load({
                     disabled: saving,
                     onClick: () => update('supervisorAgent', !values.supervisorAgent),
                   }, React.createElement('i'))),
+                React.createElement('div', { className: 'ic-set-row' },
+                  React.createElement('div', { className: 'ic-set-copy' },
+                    React.createElement('span', { className: 'ic-set-label' }, t('settings.errorRetry')),
+                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.errorRetryHint'))),
+                  React.createElement('button', {
+                    type: 'button',
+                    role: 'switch',
+                    'aria-checked': values.errorRetry,
+                    'aria-label': t('settings.errorRetry'),
+                    className: 'ic-settings-switch' + (values.errorRetry ? ' on' : ''),
+                    disabled: saving,
+                    onClick: () => update('errorRetry', !values.errorRetry),
+                  }, React.createElement('i'))),
+                React.createElement('div', { className: 'ic-set-row' },
+                  React.createElement('div', { className: 'ic-set-copy' },
+                    React.createElement('span', { className: 'ic-set-label' }, t('settings.errorRetryLimit')),
+                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.errorRetryLimitHint'))),
+                  React.createElement('div', { className: 'ic-set-control' },
+                    React.createElement('input', {
+                      className: 'ic-input ic-input-num',
+                      type: 'number',
+                      min: 2,
+                      max: 8,
+                      value: values.errorRetryLimit,
+                      disabled: saving,
+                      onChange: (event) => update('errorRetryLimit', event.target.value === '' ? 0 : Number(event.target.value)),
+                    }))),
                 React.createElement('div', { className: 'ic-set-row' },
                   React.createElement('div', { className: 'ic-set-copy' },
                     React.createElement('span', { className: 'ic-set-label' }, t('settings.autoRetrospective')),
@@ -4582,6 +4685,7 @@ window.__ModuleLoader__.load({
                 for (const question of pendingInteraction.questions) {
                   if (question === null || question === undefined) continue
                   if (question.id === BRIEF_ID) return { kind: 'intent', pending: pendingInteraction }
+                  if (question.id === TASK_MODE_ID) return { kind: 'task-mode', pending: pendingInteraction }
                   if (question.id === SITUATION_ID) return { kind: 'situation', pending: pendingInteraction }
                   if (question.id === MILESTONE_ID) return { kind: 'milestone', pending: pendingInteraction }
                   if (question.id === BUDGET_PROPOSAL_ID) return { kind: 'budget-proposal', pending: pendingInteraction }

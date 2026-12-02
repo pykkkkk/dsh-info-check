@@ -4,7 +4,7 @@
 
 ## Runtime peer
 
-- `@deepseek-ai/dsh-client-ui-conversation` — MIT License
+- `@deepseek-ai/dsh-client-ui-conversation` — BSD-3-Clause License (verified from the npm registry package metadata)
   - Copyright DeepSeek
   - Used as the DSH client conversation peer at runtime.
   - https://github.com/deepseek-ai/deepseek-harness

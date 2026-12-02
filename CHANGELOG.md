@@ -3,7 +3,13 @@
 All notable user-facing changes are documented here. DSH compatibility is
 pinned by `engines.dsh`.
 
-## Unreleased
+## 0.3.4 — unreleased (local, not published)
+
+- Added the task-mode gate: with dsh-info-check enabled, a new task first asks "manage as an engineering task?" through `task_mode_check`. Choosing "manage" starts the task book, budget, milestone, and action-evidence flow; choosing "run directly" keeps plain chat with no task cards or evidence lock, while error retry still applies. The gate denies material tools until the user chooses, and task-mode denials are terminal for error retry.
+- Added "预算的充分使用" (full budget utilization): after the last milestone is accepted and before delivery, the signed budget is compared with the whole-session cost. Below 50% with the audit enabled, the audit deepens its review; otherwise the delivery result lists executable extra checks. Extra spend is capped at 20% of the signed budget; once the cap is reached, extra work stops and only delivery and settlement may continue. When triggered, the delivery card and ledger record the ratio, cap, and remaining allowance; otherwise only the delivery record holds it.
+
+- Added the separate `dsh-info-check/error-retry` bundle component: every failed tool call gets a retry-first instruction (retry unchanged -> analyze and fix -> change approach or report), with a configurable 2-8 failure limit and exclusions for user cancellations and approval rejections. Action-evidence denials now carry a structured `ACTION_EVIDENCE_REQUIRED` error so the same component can require "record the basis, then retry the identical call".
+- Debugged the error-retry chain: the stale action-evidence test now asserts the current contract (evidence lives in the task archive, not the ledger timeline), the unused host import was removed, and rejected action-evidence calls carry structured error identity.
 
 - Added an interrupted task state for sessions that stop before delivery or an approved pause, and repaired task 2611291859's persisted state.
 

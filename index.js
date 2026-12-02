@@ -38,7 +38,9 @@ import {
 import { createForecastBudgetTool } from './lib/forecast-tool.js'
 import { notifyDialog, listNotifications } from './lib/notify.js'
 import { auditBeforeCard, auditNote, supervisorAuditFocus } from './lib/audit.js'
-import { createActionEvidenceTool } from './action-evidence.js'
+import { ERROR_RETRY_POLICY } from './error-retry.js'
+import { DIRECT_LABEL, MANAGED_LABEL, TASK_MODE_ID, isManaged, needsTaskMode } from './lib/task-mode.js'
+import { planUtilization, utilizationAuditFocus, utilizationLine, utilizationNote, utilizationRecord, utilizationTasks } from './lib/utilization.js'
 import { superviseAcceptance, supervisorNote } from './lib/supervisor.js'
 
 export const inject = ['tools', 'systemPrompt', 'userQuestions', 'workingDirectory', 'sessionProjections', 'agents']
@@ -105,6 +107,8 @@ export const Config = z === undefined
       autoRetrospective: z.boolean().default(true).volatile(),
       auditAgent: z.boolean().default(false).volatile(),
       supervisorAgent: z.boolean().default(false).volatile(),
+      errorRetry: z.boolean().default(true).volatile(),
+      errorRetryLimit: z.natural().min(2).max(8).default(3).volatile(),
       toolTimeoutSeconds: z.number().min(30).max(3600).default(180).volatile(),
       language: z.string().default('auto').volatile(),
       supervisionMode: z.string().default('strict').volatile(),
@@ -156,13 +160,18 @@ function defaultPolicy(settings) {
   const milestoneRule = milestoneCount === 1
     ? '1 个里程碑'
     : `1–${milestoneCount} 个里程碑（用户偏好 ${milestoneCount} 个）`
+  const retryRule = settings.errorRetry === false ? '' : `15. ${ERROR_RETRY_POLICY}\n`
   return `## 工程项目流程（dsh-info-check）
 
 本会话启用了 dsh-info-check。用户是**甲方**，agent 是**乙方**，任务按“任务书 → 预算签约 → 里程碑执行/验收/预算审核 → 交付 → 结算”推进。
 
 用户偏好：希望拆成 ${milestoneCount} 个里程碑；期望程度为 **${EXPECTATION_LABELS[normalizeExpectation(expectation)]}**。按这个标准设计方案、验收和交付确认。
 
-1. **任务书形成**：先调用 \`info_check\`，用一段话复述目标；列出 ${minQuestions}–${maxQuestions} 条真正影响结果的**细节**核对问题（每题给选项，推荐项放第一并标注“（推荐）”）；给出可检查的完成标准（quality_bar）、明确的范围外（out_of_scope）、${milestoneRule}（milestones）。每个里程碑必须对应可交付的标志性文件或脚本，并在标题/内容中写清楚；里程碑必须按执行顺序排列，后一个里程碑的文件只能在前一个验收通过后开始修改。所有要点每点单独一行/一段，用 1. 2. 3. 编号，不要挤成一段。第一张卡是**可编辑的核对单**：用户会直接在你的版本上修改、补充，勾选确认后才进入细节选择；返回的 \`edited_brief\` 若与你的版本不同，以 \`edited_brief\` 为准。
+**任务模式前置**：DIC 开启时，每次新任务开始前必须先调用 \`task_mode_check\`，询问甲方这次请求是否作为工程任务管理。只有甲方选择“作为任务管理”后，才进入任务书、预算、里程碑与行动依据流程；选择“直接执行”时按普通对话完成，不弹这些卡、不要求行动依据，但 error retry 仍然生效。用户超时或关闭卡片按“直接执行”处理。
+
+**任务档案优先**：任务书、预算、验收、行动依据、交付与结算的详细信息都写入任务档案；会话上下文只保留一行任务摘要和任务编号。需要细节时调用 \`task_archive\`（section = overview / contract / budget / acceptances / reviews / evidence / delivery / settlement），不要在对话里重复整份档案。
+
+1. **任务书形成**：先调用 \`info_check\`，用一段话复述目标；列出 ${minQuestions}–${maxQuestions} 条真正影响结果的**细节**核对问题（每题给选项，推荐项放第一并标注“（推荐）”）；给出可检查的完成标准（quality_bar）、明确的范围外（out_of_scope）、${milestoneRule}（milestones）。每个里程碑必须对应可交付的标志性文件或脚本，并在标题/内容中写清楚；里程碑必须按执行顺序排列，后一个里程碑的文件只能在前一个验收通过后开始修改。所有要点每点单独一行/一段，用 1. 2. 3. 编号，不要挤成一段。第一张卡是**可编辑的核对单**：用户会直接在你的版本上修改、补充，勾选确认后才进入细节选择；返回的 \`milestones\` 已按甲方修改后的核对单解析；需要任务全文时用 \`task_archive\` 查询。
 2. 用户点卡片右上角的 X 表示**跳过**，不是取消任务：工具会返回 confirmed=true / decision=skipped，按 agent 原始版本自动进入下一阶段；不要重新发起确认，也不要停下来等待。
 3. \`confirmed=true\` 后再开工；\`confirmed=false\`（工具明确拒绝或真实失败）时不要执行；需要时按用户的最新说法重新发起核对。
 4. **预算方案卡**：任务书确认后，先调用 \`forecast_budget\`，根据每个里程碑的复杂度、文件数、测试数和质量要求，用当前模型的人民币 token 单价预测 input/output token、CNY 成本和备用金；再把返回的 \`forecast\` 原样传给 \`confirm_budget\` 的 \`round=1\`。把任务书的里程碑和每个里程碑预算放进同一张预算方案卡；总预算输入框和每个里程碑的步进输入框由甲方直接修改，所有里程碑预算之和不得超过总预算。**不再调用 \`confirm_milestone\`。**
@@ -185,6 +194,9 @@ function defaultPolicy(settings) {
 12. 验收返回 \`rework\` 时按 feedback 修改后再次验收；预算审核返回 \`adjust\` 时按 feedback 修改后再次审核。
 13. **交付确认**：准备交付最终结果前，调用 \`confirm_delivery\`，写明完成程度、交付内容、未完成/限制和验证；用户确认或超时后再交付。返回 \`adjust\` 时按 feedback 修改后再确认。**没有成功提交 \`confirm_delivery\` 时不得直接结束或 final。** 如果确实必须中止，调用 \`pause_task\`，说明原因和当前进度；只有用户同意后任务状态才变为 paused，才能暂时说明进度并结束。
 14. **预算结算**：交付确认后调用 \`settle_budget\`，提交实际使用、说明和差额；甲方评价预算是否合理，结算结果写入台账和预算标准。
+
+${retryRule}
+**预算的充分使用**：最后一个里程碑验收后、调用 \`confirm_delivery\` 前，插件按“会话总费用 ÷ 签约总预算”计算使用率。低于 50% 时审计子 agent 会加深审查；因此产生的额外使用最多为签约总预算的 20%，到上限后停止额外工作，只完成交付与结算。甲方仍可拒绝追加或暂停。
 
 质量管理看任务书和验收证据；成本管理看预算签约、每阶段使用和结算。报价要覆盖已承诺范围，不把未承诺工作算进去；追加必须经甲方批准。
 
@@ -393,7 +405,192 @@ function infoCheckQuestion(detail) {
   }
 }
 
-function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, budgetStore }) {
+const TASK_MODE_TOOL = 'task_mode_check'
+
+/** Ask whether this request becomes a managed contract task or plain chat. */
+/** Read-only task archive: details live here, not in the conversation. */
+export function createTaskArchiveTool({ enabledFor, budgetStore }) {
+  const SECTIONS = ['overview', 'contract', 'budget', 'acceptances', 'reviews', 'evidence', 'delivery', 'settlement']
+  const LIMIT = 12000
+  function clip(value) {
+    const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2)
+    if (text === undefined) return ''
+    return text.length <= LIMIT ? text : `${text.slice(0, LIMIT)}\n…（已截断，剩余内容请缩小 section 查询）`
+  }
+  function render(state, section) {
+    if (state === undefined) return ''
+    if (section === 'overview') {
+      return clip({
+        taskNumber: state.taskNumber,
+        taskTitle: state.taskTitle,
+        cwd: state.cwd,
+        signed: state.signed,
+        total: state.initial?.amount,
+        milestones: state.initial?.milestones,
+        accepted: (state.acceptances ?? []).map(item => item.milestone),
+        pendingReview: state.pendingReview,
+        delivery: state.delivery?.decision,
+        settled: state.settlement !== null && state.settlement !== undefined,
+      })
+    }
+    if (section === 'contract') return clip(state.taskBook === '' ? '（暂无任务书）' : state.taskBook)
+    if (section === 'budget') return clip({ initial: state.initial, extra: state.extra, spent: state.spent, reviews: state.budgetReviews })
+    if (section === 'acceptances') return clip(state.acceptances)
+    if (section === 'reviews') return clip(state.budgetReviews)
+    if (section === 'evidence') return clip((state.actionEvidence ?? []).slice(-20))
+    if (section === 'delivery') return clip(state.delivery)
+    if (section === 'settlement') return clip(state.settlement)
+    return ''
+  }
+  return {
+    name: 'task_archive',
+    description: '只读查询任务档案：任务详情、合同、预算、验收、预算审核、行动依据、交付与结算。'
+      + '会话中只保留一行任务摘要，需要细节时查这里，不要在对话里重复整份档案。'
+      + '不传 taskNumber 时查询当前会话的任务。',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        section: { type: 'string', enum: SECTIONS, description: '要查询的档案段落，默认 overview。' },
+        taskNumber: { type: 'string', description: '可选：按任务编号查询历史任务。' },
+      },
+      required: [],
+    },
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          section: { type: 'string' },
+          taskNumber: { type: 'string' },
+          found: { type: 'boolean' },
+          text: { type: 'string' },
+        },
+        required: ['section', 'taskNumber', 'found', 'text'],
+      },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    async execute(args, exec) {
+      const agent = exec.agent
+      if (agent === undefined) throw new Error('task_archive requires a live agent')
+      if (!enabledFor(agent.session)) throw new Error('dsh-info-check is disabled for this conversation')
+      const section = SECTIONS.includes(args?.section) ? args.section : 'overview'
+      const wanted = typeof args?.taskNumber === 'string' ? args.taskNumber.trim() : ''
+      let state
+      if (wanted !== '') {
+        const contracts = await budgetStore.contracts()
+        state = contracts.find(item => String(item?.taskNumber ?? '') === wanted)
+      } else {
+        const loaded = await budgetStore.load(agent.session)
+        state = loaded?.state
+      }
+      const found = state !== undefined && state !== null
+      const taskNumber = found ? String(state.taskNumber ?? '') : wanted
+      const text = found ? render(state, section) : '（没有找到该任务档案；先完成任务书，或检查任务编号）'
+      return { section, taskNumber, found, text }
+    },
+    presentCall(args) {
+      return {
+        card: 'generic',
+        title: 'dsh-info-check · 任务档案',
+        kind: 'other',
+        content: [{ type: 'text', text: `查询档案：${args?.section ?? 'overview'}` }],
+      }
+    },
+  }
+}
+
+export function createTaskModeTool({ ctx, enabledFor, getTimeoutSeconds, ledger, budgetStore }) {
+  return {
+    name: TASK_MODE_TOOL,
+    description: '在 DIC 会话中开始新任务前，先询问用户是否把这次请求作为工程任务管理。'
+      + '选择“作为任务管理”才进入任务书、预算、里程碑和行动证据流程；选择“直接执行”按普通对话完成，'
+      + '不弹这些卡、不要求行动依据，但 error retry 仍然生效。'
+      + '每个新任务只需问一次；用户超时或关闭时按“直接执行”处理。',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        prompt: { type: 'string', description: '可选：一句话复述这次请求，展示在卡片上。' },
+      },
+      required: [],
+    },
+    output: {
+      schema: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          mode: { type: 'string' },
+          managed: { type: 'boolean' },
+          reason: { type: 'string' },
+        },
+        required: ['mode', 'managed', 'reason'],
+      },
+      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
+    },
+    async execute(args, exec) {
+      const agent = exec.agent
+      if (agent === undefined) throw new Error('task_mode_check requires a live agent')
+      if (!enabledFor(agent.session)) throw new Error('dsh-info-check is disabled for this conversation')
+      const summary = typeof args?.prompt === 'string' ? args.prompt.trim().slice(0, 600) : ''
+      let turn = -1
+      try { turn = Number(ctx.agents.turnBoundaryOf(agent.session).lastTurn) } catch { turn = -1 }
+      if (!Number.isFinite(turn)) {
+        const previous = await budgetStore.load(agent.session)
+        const stored = Number(previous?.state?.modeTurn)
+        turn = Number.isFinite(stored) ? stored + 1 : 0
+      }
+      const question = {
+        id: TASK_MODE_ID,
+        header: 'dsh-info-check · 任务模式',
+        question: '这次请求要作为工程任务管理吗？',
+        detail: `${summary === '' ? '' : `${summary}\n\n`}作为任务管理：任务书 → 预算签约 → 里程碑验收 → 交付结算，每个实质操作前记录行动依据。\n直接执行：按普通对话完成，不弹这些卡、不要求行动依据；工具失败仍按 error retry 重试。`,
+        options: [
+          { label: MANAGED_LABEL, description: '进入完整合同流程' },
+          { label: DIRECT_LABEL, description: '普通对话 + error retry' },
+        ],
+      }
+      notifyDialog('dsh-info-check · 任务模式', '请选择这次请求是否作为工程任务管理。')
+      let result
+      try {
+        result = await ctx.userQuestions.askTimed(
+          { questions: [question], agent, signal: exec.signal },
+          exec.callId,
+          getTimeoutSeconds() * 1000,
+        )
+      } catch (error) {
+        if (isCancelled(error)) {
+          await budgetStore.setTaskMode(agent.session, { mode: 'direct', turn, reason: 'cancelled' }).catch(() => {})
+          await ledger.append(agent.session, '任务模式：直接执行（卡片取消）', { type: 'task-mode', mode: 'direct', reason: 'cancelled' }).catch(() => {})
+          return { mode: 'direct', managed: false, reason: 'cancelled' }
+        }
+        throw error
+      }
+      const selected = Array.isArray(result.answers?.[0]?.selected)
+        ? result.answers[0].selected.filter(item => typeof item === 'string')
+        : []
+      const timedOut = result.pending === true
+      const managed = timedOut !== true && selected.includes(MANAGED_LABEL)
+      const mode = managed ? 'managed' : 'direct'
+      const reason = timedOut ? 'timeout' : managed ? 'managed' : 'direct'
+      await budgetStore.setTaskMode(agent.session, { mode, turn, reason })
+      await ledger.append(
+        agent.session,
+        `任务模式：${managed ? '作为任务管理' : '直接执行'}${reason === 'timeout' ? '（超时按直接执行）' : ''}`,
+        { type: 'task-mode', mode, reason },
+      ).catch(() => {})
+      return { mode, managed, reason }
+    },
+    presentCall(args) {
+      return {
+        card: 'generic',
+        title: 'dsh-info-check · 任务模式',
+        kind: 'other',
+        content: [{ type: 'text', text: typeof args?.prompt === 'string' ? args.prompt : '这次请求要作为工程任务管理吗？' }],
+      }
+    },
+  }
+}
+
+export function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, budgetStore }) {
   return {
     name: 'info_check',
     description: '作为乙方形成任务书：在开始实质性执行前，向甲方复述目标理解，提出细节核对问题、完成标准、范围外和里程碑。'
@@ -490,6 +687,8 @@ function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, budgetS
       const agent = exec.agent
       if (agent === undefined) throw new Error('info_check requires a live agent')
       if (!enabledFor(agent.session)) throw new Error('dsh-info-check is disabled for this conversation')
+      const modeState = await budgetStore.load(agent.session)
+      if (!isManaged(modeState?.state)) throw new Error('dsh-info-check: 当前是直接执行模式，不弹任务书。先调用 task_mode_check 并选择“作为任务管理”。')
       const brief = validateInfoCheck(args, getMaxQuestions())
       const detail = briefMarkdown(brief)
       notifyDialog('dsh-info-check · 任务书待确认', '任务理解、完成标准和里程碑已生成，请在弹窗中确认。')
@@ -518,9 +717,15 @@ function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, budgetS
         }))
         await ledger.startTask(agent.session)
         await budgetStore.begin(agent.session)
-        await budgetStore.saveTaskBook(agent.session, detail, brief.title)
+        const saved = await budgetStore.saveTaskBook(agent.session, detail, brief.title)
         ledger.setPlan(agent.session, brief.milestones.map(item => item.id))
-        return { confirmed: true, reason: 'skipped', edited_brief: detail, answers: [] }
+        return {
+          confirmed: true, reason: 'skipped',
+          task_number: saved?.taskNumber ?? '', task_title: saved?.taskTitle ?? '',
+          milestones: brief.milestones,
+          archive: 'task_archive',
+          answers: [],
+        }
       }
       if (!outcome.confirmed) {
         await ledger.append(agent.session, infoCheckLedger(brief, {
@@ -537,13 +742,16 @@ function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, budgetS
       }))
       await ledger.startTask(agent.session)
       await budgetStore.begin(agent.session)
-      await budgetStore.saveTaskBook(agent.session, outcome.editedBrief, brief.title)
+      const saved = await budgetStore.saveTaskBook(agent.session, outcome.editedBrief, brief.title)
       const editedMilestones = parseMilestonesFromBrief(outcome.editedBrief)
-      ledger.setPlan(agent.session, (editedMilestones.length > 0 ? editedMilestones : brief.milestones).map(item => item.id))
+      const milestones = editedMilestones.length > 0 ? editedMilestones : brief.milestones
+      ledger.setPlan(agent.session, milestones.map(item => item.id))
       return {
         confirmed: true,
         reason: 'confirmed',
-        edited_brief: outcome.editedBrief,
+        task_number: saved?.taskNumber ?? '', task_title: saved?.taskTitle ?? '',
+        milestones,
+        archive: 'task_archive',
         answers: outcome.answers,
       }
     },
@@ -672,7 +880,7 @@ function createMilestoneTool({ ctx, enabledFor, getTimeoutSeconds, ledger }) {
   }
 }
 
-function createAcceptTool({ ctx, enabledFor, getTimeoutSeconds, getToolTimeout, ledger, getSupervisionMode, getSupervisorEnabled, budgetStore }) {
+export function createAcceptTool({ ctx, enabledFor, getTimeoutSeconds, getToolTimeout, ledger, getSupervisionMode, getSupervisorEnabled, budgetStore }) {
   return {
     name: 'accept_milestone',
     description: '在一个里程碑完成后，向用户验收：提交完成内容、验证证据、未完成或风险；用户验收通过（或倒计时结束）后再进入下一个里程碑。'
@@ -730,6 +938,8 @@ function createAcceptTool({ ctx, enabledFor, getTimeoutSeconds, getToolTimeout, 
       const agent = exec.agent
       if (agent === undefined) throw new Error('accept_milestone requires a live agent')
       if (!enabledFor(agent.session)) throw new Error('dsh-info-check is disabled for this conversation')
+      const modeState = await budgetStore.load(agent.session)
+      if (!isManaged(modeState?.state)) throw new Error('dsh-info-check: 当前是直接执行模式，不弹里程碑验收。')
       const acceptance = validateAcceptance(args)
       const budget = await budgetStore.load(agent.session)
       if (budget === undefined || !budget.state.signed) {
@@ -942,7 +1152,7 @@ function createAcceptTool({ ctx, enabledFor, getTimeoutSeconds, getToolTimeout, 
   }
 }
 
-function createDeliveryTool({ ctx, enabledFor, getTimeoutSeconds, ledger, onDeliveryConfirmed, budgetStore, getAuditEnabled, getSupervisorEnabled, getToolTimeout }) {
+export function createDeliveryTool({ ctx, enabledFor, getTimeoutSeconds, ledger, onDeliveryConfirmed, budgetStore, getAuditEnabled, getSupervisorEnabled, getToolTimeout, getOrigin, measureUtilization }) {
   return {
     name: 'confirm_delivery',
     description: '在呈现最终结果前，向用户确认完成程度：提交完成程度、交付内容、未完成或限制、验证；用户确认（或倒计时结束）后才交付最终结果。'
@@ -968,6 +1178,8 @@ function createDeliveryTool({ ctx, enabledFor, getTimeoutSeconds, ledger, onDeli
           proceed: { type: 'boolean' },
           feedback: { type: 'string' },
           notes: { type: 'string' },
+          utilization: { type: 'string', description: '预算的充分使用：使用率、额外上限与剩余额度。' },
+          utilization_tasks: { type: 'string', description: '低于 50% 时可执行的加强项清单（每行一条）。' },
           retrospective: {
             type: 'string',
             enum: ['written', 'written+quality', 'skipped', 'empty', 'failed', 'disabled'],
@@ -982,10 +1194,21 @@ function createDeliveryTool({ ctx, enabledFor, getTimeoutSeconds, ledger, onDeli
       const agent = exec.agent
       if (agent === undefined) throw new Error('confirm_delivery requires a live agent')
       if (!enabledFor(agent.session)) throw new Error('dsh-info-check is disabled for this conversation')
+      const modeState = await budgetStore.load(agent.session)
+      if (!isManaged(modeState?.state)) throw new Error('dsh-info-check: 当前是直接执行模式，不弹交付确认。')
       const delivery = validateDelivery(args)
       const contract = await budgetStore.latest()
+      const utilization = measureUtilization === undefined
+        ? undefined
+        : await measureUtilization({ agent, contract })
+      const auditEnabled = getAuditEnabled?.() === true
+      const deepen = utilization?.triggered === true && utilization?.capped !== true && auditEnabled
+      const auditFocus = [
+        deepen ? utilizationAuditFocus(utilization) : '',
+        getSupervisorEnabled?.() === true ? supervisorAuditFocus(contract) : '',
+      ].filter(item => item !== '').join('\n\n')
       const audit = getAuditEnabled?.() === true
-        ? await auditBeforeCard({ ctx, agent, kind: 'delivery', payload: delivery, contract, signal: exec.signal, light: getSupervisorEnabled?.() === true, focus: getSupervisorEnabled?.() === true ? supervisorAuditFocus(contract) : '' })
+        ? await auditBeforeCard({ ctx, agent, kind: 'delivery', payload: delivery, contract, signal: exec.signal, light: deepen ? false : getSupervisorEnabled?.() === true, focus: auditFocus })
         : undefined
       if (audit !== undefined) {
         await budgetStore.recordAudit(agent.session, { kind: 'delivery', ...audit }).catch(() => {})
@@ -993,7 +1216,14 @@ function createDeliveryTool({ ctx, enabledFor, getTimeoutSeconds, ledger, onDeli
           type: 'audit', kind: 'delivery', faithful: audit.faithful,
         }).catch(() => {})
       }
-      const detail = `${deliveryDetail(delivery)}${auditNote(audit)}`
+      if (utilization !== undefined && utilization.triggered === true) {
+        await ledger.append(
+          agent.session,
+          `### 预算的充分使用\n\n${utilizationLine(utilization)}\n`,
+          { type: 'budget-utilization', ...utilizationRecord(utilization) },
+        ).catch(() => {})
+      }
+      const detail = `${deliveryDetail(delivery)}${auditNote(audit)}${utilizationNote(utilization, { auditEnabled, deepened: deepen })}`
       const question = {
         id: DELIVERY_CONFIRM_ID,
         header: 'dsh-info-check · 交付确认',
@@ -1039,12 +1269,20 @@ function createDeliveryTool({ ctx, enabledFor, getTimeoutSeconds, ledger, onDeli
       const review = outcome.decision === 'confirmed' && onDeliveryConfirmed !== undefined
         ? await onDeliveryConfirmed(agent, exec)
         : undefined
-      await budgetStore.recordDelivery(agent.session, { ...delivery, decision: outcome.decision })
+      await budgetStore.recordDelivery(agent.session, {
+        ...delivery,
+        decision: outcome.decision,
+        ...(utilizationRecord(utilization) === undefined ? {} : { utilization: utilizationRecord(utilization) }),
+      })
       return {
         decision: outcome.decision,
         proceed: outcome.proceed,
         ...(outcome.feedback === undefined ? {} : { feedback: outcome.feedback }),
         ...(outcome.notes === undefined ? {} : { notes: outcome.notes }),
+        ...(utilization === undefined || utilization.total <= 0 ? {} : { utilization: utilizationLine(utilization) }),
+        ...(utilization?.triggered === true
+          ? { utilization_tasks: utilizationTasks(utilization).map((item, index) => `${index + 1}. ${item}`).join('\n') }
+          : {}),
         ...(review === undefined ? {} : {
           retrospective: review.status,
           ...(review.summary === '' ? {} : { retrospective_summary: review.summary }),
@@ -1094,6 +1332,11 @@ export function apply(ctx, config = {}) {
     const autoRetrospective = readConfig(config.autoRetrospective, true) !== false
     const auditAgent = readConfig(config.auditAgent, false) === true
     const supervisorAgent = readConfig(config.supervisorAgent, false) === true
+    const errorRetry = readConfig(config.errorRetry, true) !== false
+    const rawRetryLimit = Number(readConfig(config.errorRetryLimit, 3))
+    const errorRetryLimit = Number.isFinite(rawRetryLimit)
+      ? Math.min(8, Math.max(2, Math.round(rawRetryLimit)))
+      : 3
     const rawToolTimeout = Number(readConfig(config.toolTimeoutSeconds, 180))
     const toolTimeoutSeconds = Number.isFinite(rawToolTimeout)
       ? Math.min(3600, Math.max(30, Math.round(rawToolTimeout)))
@@ -1106,6 +1349,8 @@ export function apply(ctx, config = {}) {
       ledgerEnabled, ledgerPath, autoRetrospective, supervisionMode,
       auditAgent,
       supervisorAgent,
+      errorRetry,
+      errorRetryLimit,
       toolTimeoutSeconds,
       language,
     }
@@ -1236,6 +1481,10 @@ export function apply(ctx, config = {}) {
     'confirm_budget', 'review_budget', 'settle_budget',
     'accept_milestone', 'confirm_delivery', 'create_goal', 'update_goal',
   ])
+  const MANAGED_TOOLS = new Set([
+    'info_check', 'forecast_budget', 'confirm_budget', 'review_budget', 'settle_budget',
+    'accept_milestone', 'confirm_delivery', 'pause_task',
+  ])
   const lastMaterialAt = new Map()
   const guardStartedAt = Date.now()
   const workflowDenial = (name, state) => {
@@ -1251,10 +1500,38 @@ export function apply(ctx, config = {}) {
   }
 
   ctx.effect(() => ctx.on('tools/pre-execute', async (exec, next) => {
-    if (!MATERIAL_TOOLS.has(exec.name) || exec.agent === undefined) return next()
+    if (exec.agent === undefined) return next()
+    const name = exec.name
+    if (!MATERIAL_TOOLS.has(name) && !MANAGED_TOOLS.has(name)) return next()
     if (!enabledFor(exec.agent.session)) return next()
     const loaded = await budgetStore.load(exec.agent.session)
     if (loaded === undefined) return next()
+    let turn = Number.NaN
+    try { turn = Number(ctx.agents.turnBoundaryOf(exec.agent.session).lastTurn) } catch { turn = Number.NaN }
+    if (needsTaskMode(loaded.state, turn)) {
+      return {
+        kind: 'deny',
+        reason: 'dsh-info-check: 新任务开始前先询问是否作为任务管理：调用 task_mode_check，等用户选择后再开工；不要直接执行实质操作。',
+        info: { name: 'TaskModeRequired', code: 'TASK_MODE_REQUIRED' },
+      }
+    }
+    if (!isManaged(loaded.state)) {
+      if (MANAGED_TOOLS.has(name)) {
+        return {
+          kind: 'deny',
+          reason: 'dsh-info-check: 当前是直接执行模式，不弹任务书、预算、里程碑或行动依据卡；按普通对话完成这次请求即可。error retry 仍然生效。',
+          info: { name: 'TaskModeDenied', code: 'TASK_MODE_DENIED' },
+        }
+      }
+      return next()
+    }
+    if (loaded.state.utilization?.capped === true && !MANAGED_TOOLS.has(name)) {
+      return {
+        kind: 'deny',
+        reason: 'dsh-info-check: 预算的充分使用已到 20% 上限，停止额外工作；只完成交付确认与结算。',
+        info: { name: 'UtilizationCapped', code: 'BUDGET_UTILIZATION_CAPPED' },
+      }
+    }
     const evidence = Array.isArray(loaded.state.actionEvidence) ? loaded.state.actionEvidence : []
     const latest = evidence.map(item => Date.parse(item.at)).filter(Number.isFinite).sort((a, b) => b - a)[0] ?? 0
     const last = lastMaterialAt.get(String(exec.agent.session.id)) ?? guardStartedAt
@@ -1262,13 +1539,14 @@ export function apply(ctx, config = {}) {
       return {
         kind: 'deny',
         reason: 'dsh-info-check: 每次实质操作前必须先写出“依据：[来源] - [条款/参数] - [操作]”并调用 record_action_evidence。收到这条拒绝不是跳过理由：立即记录依据，然后原样重试刚才的工具；不要换工具、删步骤或直接结束。',
+        info: { name: 'ActionEvidenceRequired', code: 'ACTION_EVIDENCE_REQUIRED' },
       }
     }
-    const blocked = workflowDenial(exec.name, loaded.state)
+    const blocked = workflowDenial(name, loaded.state)
     if (blocked !== undefined) return { kind: 'deny', reason: blocked }
     lastMaterialAt.set(String(exec.agent.session.id), Date.now())
     return next()
-  }), 'dsh-info-check: per-action evidence guard')
+  }), 'dsh-info-check: task mode and action evidence guard')
 
   ctx.effect(() => ctx.on('agent/turn-stopping', async (payload) => {
     const agent = payload?.agent
@@ -1877,7 +2155,7 @@ export function apply(ctx, config = {}) {
               question: '是否同意暂停当前任务？',
               detail: reason,
               options: [
-                { label: '同意暂停', description: '保留当前进度，结束本轮工作' },
+                { label: '同意暂停', description: '保留当前进度，结束当前任务' },
                 { label: '继续执行', description: '不暂停，继续完成任务' },
               ],
             }],
@@ -1912,6 +2190,11 @@ export function apply(ctx, config = {}) {
   }
 
   const definitions = [
+    createTaskModeTool({
+      ctx, enabledFor, budgetStore, ledger,
+      getTimeoutSeconds: () => currentSettings().timeoutSeconds,
+    }),
+    createTaskArchiveTool({ enabledFor, budgetStore }),
     createPauseTool({ ctx, enabledFor, getTimeoutSeconds: () => currentSettings().timeoutSeconds, ledger, budgetStore }),
     createSituationTool({ ctx, enabledFor, budgetStore, ledger, getTimeoutSeconds: () => currentSettings().timeoutSeconds }),    createInfoCheckTool({ ctx, enabledFor, getMaxQuestions: () => currentSettings().maxQuestions, ledger, budgetStore }),
     createForecastBudgetTool({
@@ -1950,6 +2233,18 @@ export function apply(ctx, config = {}) {
       getAuditEnabled: () => currentSettings().auditAgent,
       getSupervisorEnabled: () => currentSettings().supervisorAgent,
       getToolTimeout: () => currentSettings().toolTimeoutSeconds,
+      getOrigin: () => {
+        try { return ctx.get('webServer')?.getOrigin?.() } catch { return undefined }
+      },
+      measureUtilization: async ({ agent, contract }) => {
+        const total = Number(contract?.initial?.amount) || 0
+        let measured
+        try { measured = await readCost(agent.session.id, (() => { try { return ctx.get('webServer')?.getOrigin?.() } catch { return undefined } })()) } catch { measured = undefined }
+        const loaded = await budgetStore.load(agent.session)
+        const plan = planUtilization({ total, spent: measured?.cny, previous: loaded?.state?.utilization, unavailable: measured === undefined })
+        if (measured !== undefined && total > 0) await budgetStore.setUtilization(agent.session, plan).catch(() => {})
+        return plan
+      },
     }),
     createBudgetSettlementTool({
       ctx, enabledFor, getTimeoutSeconds: () => currentSettings().timeoutSeconds, ledger, budgetStore,
