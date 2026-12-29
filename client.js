@@ -472,6 +472,7 @@ window.__ModuleLoader__.load({
       'contract.extra': '已批准追加',
       'contract.signed': '预算已签约',
       'contract.unsigned': '预算待签约',
+      'contract.progress': '进度',
       'contract.updated': '更新时间',
       'contract.report': '验收与结算记录',
       'contract.situation': '情况对接',
@@ -830,6 +831,7 @@ window.__ModuleLoader__.load({
       'contract.extra': 'Approved extra',
       'contract.signed': 'Budget signed',
       'contract.unsigned': 'Budget unsigned',
+      'contract.progress': 'Stage',
       'contract.updated': 'Updated',
       'contract.report': 'Acceptance and settlement records',
       'contract.situation': 'Situation alignment',
@@ -3354,12 +3356,12 @@ window.__ModuleLoader__.load({
         .ic-contract-page .ic-contract-search{flex:1;max-width:420px;height:38px;padding:0 12px;border:1px solid var(--arc-line);border-radius:8px;background:var(--arc-surface);color:var(--arc-ink);font:inherit;font-size:13px;outline:none}
         .ic-contract-page .ic-contract-search:focus{border-color:var(--arc-brand);box-shadow:0 0 0 3px var(--arc-brand-soft)}
         .ic-contract-page .ic-archive-table{border:1px solid var(--arc-line);border-radius:12px;overflow:hidden;background:var(--arc-surface);box-shadow:var(--arc-shadow)}
-        .ic-contract-page .ic-archive-thead{display:grid;grid-template-columns:132px minmax(0,1fr) 112px 92px 110px;gap:14px;align-items:center;padding:11px 18px;background:var(--arc-surface-2);border-bottom:1px solid var(--arc-line);font-size:11px;color:var(--arc-ink-3);letter-spacing:.05em}
+        .ic-contract-page .ic-archive-thead{display:grid;grid-template-columns:140px minmax(0,1fr) 92px 108px 92px 104px;gap:14px;align-items:center;padding:11px 18px;background:var(--arc-surface-2);border-bottom:1px solid var(--arc-line);font-size:11px;color:var(--arc-ink-3);letter-spacing:.05em}
         .ic-contract-page .ic-archive-thead .num{text-align:right}
         .ic-contract-page .ic-contract-list{display:block;gap:0}
         .ic-contract-page .ic-contract-entry{border:0;border-bottom:1px solid var(--arc-line-2);border-radius:0;background:transparent;box-shadow:none;overflow:visible}
         .ic-contract-page .ic-contract-entry:last-child{border-bottom:0}
-        .ic-contract-page .ic-contract-entry summary{display:grid;grid-template-columns:132px minmax(0,1fr) 112px 92px 110px;gap:14px;align-items:center;padding:13px 18px;list-style:none;cursor:pointer;font-size:12px;color:var(--arc-ink-2)}
+        .ic-contract-page .ic-contract-entry summary{display:grid;grid-template-columns:140px minmax(0,1fr) 92px 108px 92px 104px;gap:14px;align-items:center;padding:13px 18px;list-style:none;cursor:pointer;font-size:12px;color:var(--arc-ink-2)}
         .ic-contract-page .ic-contract-entry summary:hover{background:var(--arc-surface-2)}
         .ic-contract-page .ic-contract-entry summary::-webkit-details-marker{display:none}
         .ic-contract-page .ic-contract-entry-arrow{display:none}
@@ -3377,7 +3379,7 @@ window.__ModuleLoader__.load({
         .ic-contract-page .ic-card-entry summary::-webkit-details-marker{display:none}
         .ic-contract-page .ic-card-entry summary:hover{background:var(--arc-surface-2)}
         .ic-contract-page .ic-card-entry[open] summary{border-bottom:1px solid var(--arc-line-2);background:var(--arc-surface-2)}
-        .ic-contract-page .ic-contract-entry-flow{font-size:10.5px;color:var(--arc-brand);border:1px solid var(--arc-line);border-radius:999px;padding:2px 7px;white-space:nowrap}.ic-contract-page .ic-contract-party{overflow-wrap:anywhere}.ic-contract-page .ic-card-entry-title{min-width:0;flex:1;font-weight:600;color:var(--arc-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .ic-contract-page .ic-contract-entry-flow{justify-self:start;font-size:10.5px;color:var(--arc-brand);border:1px solid var(--arc-line);border-radius:999px;padding:2px 7px;white-space:nowrap}.ic-contract-page .ic-contract-party{overflow-wrap:anywhere}.ic-contract-page .ic-card-entry-title{min-width:0;flex:1;font-weight:600;color:var(--arc-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .ic-contract-page .ic-card-entry-meta{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;color:var(--arc-ink-3);white-space:nowrap}
         .ic-contract-page .ic-card-entry-chevron{color:var(--arc-ink-3);font-size:15px;transition:transform .15s;flex:none}
         .ic-contract-page .ic-card-entry[open] .ic-card-entry-chevron{transform:rotate(90deg)}
@@ -3422,9 +3424,9 @@ window.__ModuleLoader__.load({
         @media(max-width:920px){
           .ic-contract-page .ic-contract-inner{padding:0 24px}
           .ic-contract-page .ic-contract-head{margin:0 -24px 18px;padding:0 24px}
-          .ic-contract-page .ic-archive-thead{grid-template-columns:120px minmax(0,1fr) 106px 84px}
+          .ic-contract-page .ic-archive-thead{grid-template-columns:112px minmax(0,1fr) 84px 100px 88px}
           .ic-contract-page .ic-archive-thead span:last-child{display:none}
-          .ic-contract-page .ic-contract-entry summary{grid-template-columns:120px minmax(0,1fr) 106px 84px}
+          .ic-contract-page .ic-contract-entry summary{grid-template-columns:112px minmax(0,1fr) 84px 100px 88px}
           .ic-contract-page .ic-contract-entry-date{display:none}
           .ic-contract-page .ic-contract-stats{grid-template-columns:repeat(2,1fr)}
           .ic-contract-page .ic-paper{padding:28px}
@@ -3437,11 +3439,13 @@ window.__ModuleLoader__.load({
           .ic-contract-page .ic-contract-stat b{font-size:23px}
           .ic-contract-page .ic-archive-table{border-radius:10px}
           .ic-contract-page .ic-archive-thead{display:none}
-          .ic-contract-page .ic-contract-entry summary{grid-template-columns:1fr auto;gap:5px 10px;padding:13px 15px}
+          .ic-contract-page .ic-contract-entry summary{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:13px 15px}
           .ic-contract-page .ic-contract-entry-no{grid-column:1;grid-row:1}
           .ic-contract-page .ic-contract-entry-title{grid-column:1/-1;grid-row:2;white-space:normal}
-          .ic-contract-page .ic-contract-entry-status{grid-column:1;grid-row:3}
-          .ic-contract-page .ic-contract-entry-budget{grid-column:2;grid-row:3}
+          .ic-contract-page .ic-contract-entry-flow{grid-column:1;grid-row:3}
+          .ic-contract-page .ic-contract-entry-status{grid-column:2;grid-row:3;justify-self:end}
+          .ic-contract-page .ic-contract-entry-budget{grid-column:2;grid-row:1;justify-self:end}
+          .ic-contract-page .ic-contract-entry-date{display:none}
           .ic-contract-page .ic-contract-entry-body{padding:12px}
           .ic-contract-page .ic-paper{padding:24px 18px}
           .ic-contract-page .ic-doc-actions{width:100%;margin-left:0}
@@ -3574,6 +3578,13 @@ window.__ModuleLoader__.load({
           const firstLine = goal?.body.split('\n').map(line => line.trim()).find(line => line !== '')
           const fallback = firstLine ?? contract?.initial?.milestones?.[0]?.title ?? t('contract.unnamed')
           return String(fallback).replace(/^\d+[.、]\s*/, '').replace(/\s+/g, ' ').slice(0, 40)
+        }
+        const LIST_TITLE_MAX = 10
+        const listTitleFor = (contract) => {
+          const full = titleFor(contract).replace(/^\d+[.、]\s*/, '').replace(/\s+/g, ' ').trim()
+          const chars = Array.from(full)
+          if (chars.length <= LIST_TITLE_MAX) return full
+          return `${chars.slice(0, LIST_TITLE_MAX - 1).join('')}…`
         }
         const taskNumberFor = (contract) => {
           if (typeof contract?.taskNumber === 'string' && contract.taskNumber !== '') return contract.taskNumber
@@ -3916,7 +3927,7 @@ window.__ModuleLoader__.load({
           React.createElement('summary', { className: 'ic-contract-entry-summary' },
             React.createElement('span', { className: 'ic-contract-entry-arrow' }, '›'),
             taskNumberFor(contract) === '' ? null : React.createElement('span', { className: 'ic-contract-entry-no' }, `#${taskNumberFor(contract)}`),
-            React.createElement('span', { className: 'ic-contract-entry-title' }, titleFor(contract)),
+            React.createElement('span', { className: 'ic-contract-entry-title', title: titleFor(contract) }, listTitleFor(contract)),
             React.createElement('span', { className: 'ic-contract-entry-flow' }, t(`contract.workflow.${workflowFor(contract)}`)),
             React.createElement('span', { className: `ic-contract-entry-status${contract?.signed ? '' : ' pending'}` },
               contract?.signed ? t('contract.signed') : t('contract.unsigned')),
@@ -4003,6 +4014,7 @@ window.__ModuleLoader__.load({
         const tableHead = React.createElement('div', { className: 'ic-archive-thead' },
           React.createElement('span', null, '#'),
           React.createElement('span', null, t('contract.title')),
+          React.createElement('span', null, t('contract.progress')),
           React.createElement('span', null, t('contract.signed')),
           React.createElement('span', { className: 'num' }, 'CNY'),
           React.createElement('span', { className: 'num' }, t('contract.updated')))
@@ -4492,12 +4504,21 @@ window.__ModuleLoader__.load({
       return function Progress(props) {
         const t = useTranslate(ctx)
         const view = props.useProjection('infoCheck')
+        // Timeline mirrors DIC milestones as `dic-*` tasks. When the current
+        // milestones are already in a Timeline tree, that tree owns the
+        // progress display and the floating DIC bar stays hidden.
+        const timelineView = props.useProjection('timeline')
         const milestones = Array.isArray(view?.milestones) ? view.milestones : []
         const accepted = Array.isArray(view?.accepted) ? view.accepted : []
         const phase = typeof view?.phase === 'string' ? view.phase : 'idle'
         const active = typeof view?.active === 'string' ? view.active : null
         const enabled = view === undefined || view.enabled !== false
-        const show = enabled && milestones.length > 0
+        const milestoneIds = new Set(milestones.map(item => `dic-${String(item?.id ?? '')}`.slice(0, 80)))
+        const mirrored = timelineView !== null && timelineView !== undefined
+          && Array.isArray(timelineView.trees)
+          && timelineView.trees.some(tree => Array.isArray(tree?.tasks)
+            && tree.tasks.some(task => typeof task?.id === 'string' && milestoneIds.has(task.id)))
+        const show = enabled && milestones.length > 0 && !mirrored
           && ['working', 'accepting', 'delivering'].includes(phase)
         const [visual, setVisual] = React.useState(0)
         const [collapsed, setCollapsed] = React.useState(false)
@@ -4662,7 +4683,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'remote', 'remote.commands', 'remote.settings'],
+      inject: ['slots', 'locale', 'remote', 'remote:commands', 'remote:settings'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, 'zh', zh), 'dsh-info-check: zh dictionary')
         ctx.effect(() => ctx.locale.register(NS, 'en', en), 'dsh-info-check: en dictionary')

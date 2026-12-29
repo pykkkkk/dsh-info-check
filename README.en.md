@@ -1,8 +1,10 @@
-<h1><img src="icon.svg" alt="dsh-info-check icon" width="36" height="36" align="middle" /> dsh-info-check</h1>
+# dsh-info-check — engineering-contract plugin for DeepSeek Harness
 
-[![Version](https://img.shields.io/badge/version-0.3.4-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
+dsh-info-check manages a DeepSeek Harness task as a small engineering contract: the user is the client and the agent is the contractor. It confirms the task book, locks a CNY budget, accepts each milestone with evidence, and settles the budget at delivery.
+
+[![Version](https://img.shields.io/badge/version-0.3.5-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
 [![License](https://img.shields.io/badge/license-MIT-4D6BFE?style=flat-square&labelColor=1F1F1F)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH](https://img.shields.io/badge/DSH-0.4.0--rc.1-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
 
 ![dsh-info-check](docs/social-preview.png)
 
@@ -14,7 +16,7 @@ dsh-info-check adds four confirmation points to the workflow, so you can review 
 
 ## Quick start
 
-1. Install `dsh-info-check@0.3.4` from the DSH plugin page, or run `npm install dsh-info-check@0.3.4`.
+1. Install `dsh-info-check@0.3.5` from the DSH plugin page, or run `npm install dsh-info-check@0.3.5`.
 2. Reload the plugin and turn on **Info checker** in the current conversation, or run `/dsh-info-check on`.
 3. Give the agent a task. It will present a task book, a budget plan, per-milestone acceptance, and finally delivery and settlement.
 
@@ -210,6 +212,8 @@ A progress bar appears just above the message box. Each milestone is a line-draw
 
 Hover a tablet to see the milestone title. Progress is saved per conversation and survives switching, refreshing, or restoring the session. The milestone list is locked after plan confirmation and cannot grow or shrink before the task ends. The × only collapses the bar into a pill; click the pill to reopen. Use `/dsh-info-check reset` to clear it completely.
 
+If the experimental Timeline plugin (`@deepseek-ai/dsh-timeline`) is enabled as well, DIC mirrors task stages into a Timeline task tree one-way: one tree per DIC task, whose top-level tasks are 「任务书+预算」 (id `dic:brief`), one acceptance task per milestone (id `dic-<milestone id>`, titled 「验收m1」 and so on, with the milestone name and deliverables in its description), and 「交付验收」 (id `dic:delivery`). The tree is created when the task book is confirmed: the task book/budget task is in progress while the acceptance tasks and delivery are pending. After budget signing the task book/budget task is done and the current milestone's acceptance task becomes active. Acceptance marks that task done with the acceptance summary and evidence; the next milestone's acceptance task is blocked until its budget review is approved, then becomes active. Once the last milestone's review is approved the delivery task becomes active, and delivery confirmation marks it done. A pending budget review, pause, or interruption is reflected in the current task's status. DIC owns these nodes, so do not edit them with `timeline_tasks`. When the current milestones already appear in a task tree, DIC hides its own floating progress bar to avoid showing progress twice. When Timeline is off, nothing is synced and the DIC flow is unchanged.
+
 During execution the main agent reports progress in one or two ordinary sentences, without opening a card, saying what it is doing and what comes next.
 
 Before a material action (tool call, document rewrite, file edit), it also writes plain-text evidence lines:
@@ -255,12 +259,12 @@ dsh-info-check
 Or use npm:
 
 ```sh
-npm install dsh-info-check@0.3.4
+npm install dsh-info-check@0.3.5
 ```
 
 Refresh the page after installing. A small underlined **Info checker** switch will appear next to the agent preset.
 
-Built for DSH `0.2.x`; currently tested with `0.2.2-rc.5`.
+Built for DSH `0.4.x`; currently tested with `0.4.0-rc.1`.
 
 ## Check after install
 

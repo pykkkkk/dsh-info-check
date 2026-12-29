@@ -29,7 +29,7 @@ import {
 import { formatSelfCheck, runSelfCheck } from './lib/selfcheck.js'
 import { RetrospectiveStore } from './lib/retrospective-store.js'
 import { hasDeliverableNewer } from './lib/acceptance.js'
-import { applyProgressSafely, createProgressState, normalizeProgress, parseMilestonesFromBrief } from './lib/progress.js'
+import { applyProgressStable, createProgressState, normalizeProgress, parseMilestonesFromBrief } from './lib/progress.js'
 import { BudgetStore } from './lib/budget-store.js'
 import { readCost } from './lib/cost.js'
 import {
@@ -42,6 +42,7 @@ import { ERROR_RETRY_POLICY } from './error-retry.js'
 import { DIRECT_LABEL, MANAGED_LABEL, TASK_MODE_ID, isManaged, needsTaskMode } from './lib/task-mode.js'
 import { planUtilization, utilizationAuditFocus, utilizationLine, utilizationNote, utilizationRecord, utilizationTasks } from './lib/utilization.js'
 import { superviseAcceptance, supervisorNote } from './lib/supervisor.js'
+import { createTimelineBridge } from './lib/timeline-bridge.js'
 
 export const inject = ['tools', 'systemPrompt', 'userQuestions', 'workingDirectory', 'sessionProjections', 'agents']
 
@@ -590,7 +591,7 @@ export function createTaskModeTool({ ctx, enabledFor, getTimeoutSeconds, ledger,
   }
 }
 
-export function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, budgetStore }) {
+export function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, budgetStore, timelineBridge }) {
   return {
     name: 'info_check',
     description: '作为乙方形成任务书：在开始实质性执行前，向甲方复述目标理解，提出细节核对问题、完成标准、范围外和里程碑。'
@@ -678,6 +679,21 @@ export function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, 
               required: ['id', 'selected'],
             },
           },
+          milestones: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                id: { type: 'string' },
+                title: { type: 'string' },
+              },
+              required: ['id', 'title'],
+            },
+          },
+          task_number: { type: 'string' },
+          task_title: { type: 'string' },
+          archive: { type: 'string' },
         },
         required: ['confirmed', 'reason'],
       },
@@ -719,6 +735,11 @@ export function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, 
         await budgetStore.begin(agent.session)
         const saved = await budgetStore.saveTaskBook(agent.session, detail, brief.title)
         ledger.setPlan(agent.session, brief.milestones.map(item => item.id))
+        await timelineBridge?.sync?.(agent, {
+          source: 'info_check',
+          milestones: brief.milestones,
+          signal: exec.signal,
+        })
         return {
           confirmed: true, reason: 'skipped',
           task_number: saved?.taskNumber ?? '', task_title: saved?.taskTitle ?? '',
@@ -746,6 +767,11 @@ export function createInfoCheckTool({ ctx, enabledFor, getMaxQuestions, ledger, 
       const editedMilestones = parseMilestonesFromBrief(outcome.editedBrief)
       const milestones = editedMilestones.length > 0 ? editedMilestones : brief.milestones
       ledger.setPlan(agent.session, milestones.map(item => item.id))
+      await timelineBridge?.sync?.(agent, {
+        source: 'info_check',
+        milestones,
+        signal: exec.signal,
+      })
       return {
         confirmed: true,
         reason: 'confirmed',
@@ -880,7 +906,7 @@ function createMilestoneTool({ ctx, enabledFor, getTimeoutSeconds, ledger }) {
   }
 }
 
-export function createAcceptTool({ ctx, enabledFor, getTimeoutSeconds, getToolTimeout, ledger, getSupervisionMode, getSupervisorEnabled, budgetStore }) {
+export function createAcceptTool({ ctx, enabledFor, getTimeoutSeconds, getToolTimeout, ledger, getSupervisionMode, getSupervisorEnabled, budgetStore, timelineBridge }) {
   return {
     name: 'accept_milestone',
     description: '在一个里程碑完成后，向用户验收：提交完成内容、验证证据、未完成或风险；用户验收通过（或倒计时结束）后再进入下一个里程碑。'
@@ -1101,6 +1127,7 @@ export function createAcceptTool({ ctx, enabledFor, getTimeoutSeconds, getToolTi
             decision: 'timeout',
           })
           await budgetStore.markPending(agent.session, acceptance.milestone)
+          await timelineBridge?.sync?.(agent, { source: 'accept-timeout', signal: exec.signal })
           return { decision: 'timeout', proceed: true }
       }
       const outcome = acceptanceOutcome(result.answers[0])
@@ -1126,6 +1153,13 @@ export function createAcceptTool({ ctx, enabledFor, getTimeoutSeconds, getToolTi
         decision: outcome.decision,
       })
       if (outcome.proceed) await budgetStore.markPending(agent.session, acceptance.milestone)
+      await timelineBridge?.sync?.(agent, {
+        source: 'accept',
+        signal: exec.signal,
+        ...(outcome.decision === 'paused'
+          ? { override: { paused: { reason: outcome.notes ?? '用户暂停任务' } } }
+          : {}),
+      })
       return {
         decision: outcome.decision,
         proceed: outcome.proceed,
@@ -1152,7 +1186,7 @@ export function createAcceptTool({ ctx, enabledFor, getTimeoutSeconds, getToolTi
   }
 }
 
-export function createDeliveryTool({ ctx, enabledFor, getTimeoutSeconds, ledger, onDeliveryConfirmed, budgetStore, getAuditEnabled, getSupervisorEnabled, getToolTimeout, getOrigin, measureUtilization }) {
+export function createDeliveryTool({ ctx, enabledFor, getTimeoutSeconds, ledger, onDeliveryConfirmed, budgetStore, getAuditEnabled, getSupervisorEnabled, getToolTimeout, getOrigin, measureUtilization, timelineBridge }) {
   return {
     name: 'confirm_delivery',
     description: '在呈现最终结果前，向用户确认完成程度：提交完成程度、交付内容、未完成或限制、验证；用户确认（或倒计时结束）后才交付最终结果。'
@@ -1253,6 +1287,7 @@ export function createDeliveryTool({ ctx, enabledFor, getTimeoutSeconds, ledger,
       if (result.pending === true) {
         await ledger.append(agent.session, deliveryLedger(delivery, { decision: 'timeout' }))
         await budgetStore.recordDelivery(agent.session, { ...delivery, decision: 'timeout' })
+        await timelineBridge?.sync?.(agent, { source: 'delivery', signal: exec.signal })
         return { decision: 'timeout', proceed: true }
       }
       const outcome = deliveryOutcome(result.answers[0])
@@ -1274,6 +1309,7 @@ export function createDeliveryTool({ ctx, enabledFor, getTimeoutSeconds, ledger,
         decision: outcome.decision,
         ...(utilizationRecord(utilization) === undefined ? {} : { utilization: utilizationRecord(utilization) }),
       })
+      await timelineBridge?.sync?.(agent, { source: 'delivery', signal: exec.signal })
       return {
         decision: outcome.decision,
         proceed: outcome.proceed,
@@ -1368,6 +1404,7 @@ export function apply(ctx, config = {}) {
     const settings = currentSettings()
     return { enabled: settings.ledgerEnabled, path: settings.ledgerPath }
   })
+  const timelineBridge = createTimelineBridge({ ctx, budgetStore })
 
   const reviewAfterDelivery = async (agent, exec) => {
     const settings = currentSettings()
@@ -1427,13 +1464,14 @@ export function apply(ctx, config = {}) {
       }
     },
   }
+  const progressViews = new WeakMap()
   let projection
   Promise.resolve(ctx.sessionProjections.register({
     key: 'infoCheck',
     stateVersion: 2,
     stateSchema: progressSchema,
     init: () => createProgressState(currentSettings().defaultEnabled),
-    apply: (state, event) => applyProgressSafely(
+    apply: (state, event) => applyProgressStable(
       state,
       event,
       currentSettings().defaultEnabled,
@@ -1443,7 +1481,15 @@ export function apply(ctx, config = {}) {
       viewSchema: progressSchema,
       view: state => {
         try {
-          return normalizeProgress(state, currentSettings().defaultEnabled)
+          const fallback = currentSettings().defaultEnabled
+          if (state !== null && typeof state === 'object') {
+            const cached = progressViews.get(state)
+            if (cached !== undefined && cached.fallback === fallback) return cached.view
+            const view = normalizeProgress(state, fallback)
+            progressViews.set(state, { fallback, view })
+            return view
+          }
+          return normalizeProgress(state, fallback)
         } catch (error) {
           ctx.logger?.warn?.('[dsh-info-check] projection view reset: %o', error)
           return createProgressState(currentSettings().defaultEnabled)
@@ -1555,6 +1601,7 @@ export function apply(ctx, config = {}) {
     if (loaded === undefined || loaded.state.delivery || loaded.state.paused) return
     if (loaded.state.taskBook === '') return
     await budgetStore.interrupt(agent.session, '会话在交付确认或暂停批准前结束，已标记为中断。').catch(() => {})
+    await timelineBridge.sync(agent, { source: 'interrupted' })
     agent.inject({
       id: `dsh-info-check-final-gate-${Date.now()}`,
       role: 'user',
@@ -1708,13 +1755,21 @@ export function apply(ctx, config = {}) {
         name: 'dsh-info-check:policy',
         order: ctx.systemPrompt.getSectionOrder('PLAN_POLICY'),
         text: (context) => {
-          const agent = context.agent
-          if (agent === undefined) return defaultPolicy(currentSettings())
-          if (!enabledFor(agent.session)) return ''
-          const quality = retrospective.standardFor(agent.session)
-          const budget = budgetStore.standardFor(agent.session)
+          const session = context.agent?.session ?? context.session
+          if (session === undefined) return defaultPolicy(currentSettings())
+          if (!enabledFor(session)) return ''
+          const quality = retrospective.standardFor(session)
+          const budget = budgetStore.standardFor(session)
           const policy = defaultPolicy(currentSettings())
-          const sessionId = String(agent.session?.id ?? '')
+          let timelinePolicy = ''
+          try {
+            if (ctx.get?.('timeline') !== undefined) {
+              timelinePolicy = '\n\n**Timeline 同步**：本会话启用了 Timeline 插件，DIC 会把任务阶段单向同步到任务树：顶层任务包括“任务书+预算”（id `dic:brief`）、“交付验收”（id `dic:delivery`）以及每个里程碑的验收任务（id 以 `dic-` 开头，标题为“验收m1”等，里程碑名称写在描述里）。这些节点由 DIC 维护，不要用 `timeline_tasks` 修改它们的 status/done/note；需要拆解工作时，可在这些任务之外另建任务，或读取 `timeline_pull` 选择下一步。\n'
+            }
+          } catch {
+            timelinePolicy = ''
+          }
+          const sessionId = String(session?.id ?? '')
           const sessionSection = sessionId === '' ? '' : `\n\n## 乙方会话\n\n乙方 session ID：${sessionId}\n`;
           const qualitySection = quality === ''
             ? ''
@@ -1722,7 +1777,7 @@ export function apply(ctx, config = {}) {
           const budgetSection = budget === ''
             ? ''
             : `\n\n## 用户预算标准（来自本地预算结算）\n\n${budget}`
-          return `${sessionSection}${policy}${qualitySection}${budgetSection}`
+          return `${sessionSection}${policy}${timelinePolicy}${qualitySection}${budgetSection}`
         },
       })
     } catch (error) {
@@ -2175,6 +2230,7 @@ export function apply(ctx, config = {}) {
         }
         await budgetStore.pause(agent.session, { reason })
         await ledger.append(agent.session, `任务暂停\n${reason}`, { type: 'task-paused' })
+        await timelineBridge.sync(agent, { source: 'pause', signal: exec.signal })
         exec.concludeTurn()
         return { decision: 'paused', proceed: false }
       },
@@ -2196,7 +2252,7 @@ export function apply(ctx, config = {}) {
     }),
     createTaskArchiveTool({ enabledFor, budgetStore }),
     createPauseTool({ ctx, enabledFor, getTimeoutSeconds: () => currentSettings().timeoutSeconds, ledger, budgetStore }),
-    createSituationTool({ ctx, enabledFor, budgetStore, ledger, getTimeoutSeconds: () => currentSettings().timeoutSeconds }),    createInfoCheckTool({ ctx, enabledFor, getMaxQuestions: () => currentSettings().maxQuestions, ledger, budgetStore }),
+    createSituationTool({ ctx, enabledFor, budgetStore, ledger, getTimeoutSeconds: () => currentSettings().timeoutSeconds }),    createInfoCheckTool({ ctx, enabledFor, getMaxQuestions: () => currentSettings().maxQuestions, ledger, budgetStore, timelineBridge }),
     createForecastBudgetTool({
       enabledFor,
       getOrigin: () => {
@@ -2208,7 +2264,7 @@ export function apply(ctx, config = {}) {
       },
     }),
     createBudgetProposalTool({
-      ctx, enabledFor, getTimeoutSeconds: () => currentSettings().timeoutSeconds, ledger, budgetStore,
+      ctx, enabledFor, getTimeoutSeconds: () => currentSettings().timeoutSeconds, ledger, budgetStore, timelineBridge,
       getOrigin: () => {
         try {
           return ctx.get('webServer')?.getOrigin?.()
@@ -2222,14 +2278,14 @@ export function apply(ctx, config = {}) {
       getToolTimeout: () => currentSettings().toolTimeoutSeconds,
       getSupervisionMode: () => currentSettings().supervisionMode,
       getSupervisorEnabled: () => currentSettings().supervisorAgent,
-      budgetStore,
+      budgetStore, timelineBridge,
     }),
-    createBudgetReviewTool({ ctx, enabledFor, getTimeoutSeconds: () => currentSettings().timeoutSeconds, ledger, budgetStore, getOrigin: () => {
+    createBudgetReviewTool({ ctx, enabledFor, getTimeoutSeconds: () => currentSettings().timeoutSeconds, ledger, budgetStore, timelineBridge, getOrigin: () => {
       try { return ctx.get('webServer')?.getOrigin?.() } catch { return undefined }
     } }),
     createDeliveryTool({
       ctx, enabledFor, getTimeoutSeconds: () => currentSettings().timeoutSeconds, ledger,
-      onDeliveryConfirmed: reviewAfterDelivery, budgetStore,
+      onDeliveryConfirmed: reviewAfterDelivery, budgetStore, timelineBridge,
       getAuditEnabled: () => currentSettings().auditAgent,
       getSupervisorEnabled: () => currentSettings().supervisorAgent,
       getToolTimeout: () => currentSettings().toolTimeoutSeconds,
@@ -2348,10 +2404,15 @@ export function apply(ctx, config = {}) {
       }, timeoutMs))
     }
     const unsubscribe = jobs.events.subscribe({ owners: 'all' }, event => {
-      if (event?.type === 'registered' || event?.type === 'progress') schedule(event.job)
+      if (event?.type === 'registered' || event?.type === 'progress' || event?.type === 'detached') schedule(event.job)
       if (event?.type === 'settled' || event?.type === 'removed') clear(event.job?.id)
     })
-    for (const job of jobs.list?.() ?? []) schedule(job)
+    const initial = []
+    for (const job of jobs.list?.() ?? []) initial.push(job)
+    for (const agent of ctx.agents.list?.() ?? []) {
+      try { initial.push(...(jobs.list?.(agent.session.id) ?? [])) } catch { /* the owner may be gone */ }
+    }
+    for (const job of initial) schedule(job)
     return () => {
       unsubscribe?.()
       for (const timer of timers.values()) clearTimeout(timer)

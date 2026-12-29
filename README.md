@@ -1,8 +1,10 @@
-<h1><img src="icon.svg" alt="dsh-info-check 图标" width="36" height="36" align="middle" /> dsh-info-check</h1>
+# dsh-info-check — DSH 工程合同任务插件
 
-[![version](https://img.shields.io/badge/version-0.3.4-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
+dsh-info-check 把 DeepSeek Harness 中的一次任务当作小型工程合同来管理：用户是甲方、Agent 是乙方，先用任务书确认目标与完成标准，再按 token 单价锁定预算，逐个里程碑验收与预算审核，最后交付确认并结算预算。
+
+[![version](https://img.shields.io/badge/version-0.3.5-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
 [![license](https://img.shields.io/badge/license-MIT-4D6BFE?style=flat-square&labelColor=1F1F1F)](LICENSE)
-[![DSH 版本](https://img.shields.io/badge/DSH%E7%89%88%E6%9C%AC-0.2.2--rc.5-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH 版本](https://img.shields.io/badge/DSH%E7%89%88%E6%9C%AC-0.4.0--rc.1-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
 
 ![dsh-info-check](docs/social-preview.png)
 
@@ -16,7 +18,7 @@ Agent 接到任务后直接进入执行，理解偏差往往到交付时才暴�
 
 ## 快速开始 / Quick start
 
-1. 在 DSH 插件页安装 `dsh-info-check@0.3.4`，或在终端执行 `npm install dsh-info-check@0.3.4`。
+1. 在 DSH 插件页安装 `dsh-info-check@0.3.5`，或在终端执行 `npm install dsh-info-check@0.3.5`。
 2. 重新加载插件，在当前对话打开“信息核对”开关，或执行 `/dsh-info-check on`。
 3. 直接提出任务；agent 会先给任务书，再给预算方案，然后逐里程碑验收，最后交付和结算。
 
@@ -212,6 +214,8 @@ DIC 在当前对话开启后，每次新任务开始前会先弹一张**任务�
 
 鼠标悬停在石碑上会显示该里程碑的标题。进度按会话保存，切换对话、刷新或恢复会话后仍会保留。里程碑计划确认后数量锁定，任务结束前不会增加或减少。点 × 只会把进度条收起为浮标，点击浮标即可重新展开；需要彻底清除时执行 `/dsh-info-check reset`。
 
+如果同时启用了实验性的 Timeline 插件（`@deepseek-ai/dsh-timeline`），DIC 会把任务阶段单向同步进 Timeline 任务树：一棵树对应一个 DIC 任务，顶层任务包括“任务书+预算”（`dic:brief`）、每个里程碑的验收任务（`dic-<里程碑id>`，标题为“验收m1”等，描述里保留里程碑名称与交付物）和“交付验收”（`dic:delivery`）。任务书确认后建树，此时“任务书+预算”为进行中，各验收任务与“交付验收”为待开始；预算签约后“任务书+预算”完成、当前里程碑的验收任务进行中；验收后对应验收任务完成并附上验收摘要与证据，下一个里程碑的验收任务在预算审核前为 blocked、审核后变为进行中；最后一个里程碑审核完成后“交付验收”变为进行中，交付确认后完成。等待预算审核、暂停和中断也会反映在当前节点状态里。这些节点由 DIC 维护，请不要用 `timeline_tasks` 修改它们；任务树里已经出现当前里程碑时，DIC 自己的悬浮进度条会自动隐藏，以免两条进度重复显示。Timeline 关闭时不会同步，也不影响 DIC 原有流程。
+
 执行过程中，主 agent 会用一两句普通正文做进度汇报，不弹卡，说明当前在做什么和下一步。
 
 在工具调用、改写文档、修改文件等实质操作前，主 agent 还会先用普通正文逐条给出：
@@ -257,12 +261,12 @@ dsh-info-check
 也可以使用 npm：
 
 ```sh
-npm install dsh-info-check@0.3.4
+npm install dsh-info-check@0.3.5
 ```
 
 安装后刷新页面。标题旁会出现一个带下划线的 **信息核对** 开关。
 
-适用于 DSH `0.2.x`，当前验证版本为 `0.2.2-rc.5`。
+适用于 DSH `0.4.x`，当前验证版本为 `0.4.0-rc.1`。
 
 ## 安装后检查
 

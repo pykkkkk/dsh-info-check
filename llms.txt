@@ -1,0 +1,13 @@
+# dsh-info-check
+
+> DSH 工程合同插件：任务书、人民币预算签约、逐里程碑验收、交付与结算，全程留下可审计记录。
+
+- [README](https://github.com/pykkkkk/dsh-info-check#readme): 功能、安装、用法与限制
+- [Changelog](https://github.com/pykkkkk/dsh-info-check/blob/main/CHANGELOG.md): 版本更新与验证记录
+- [Workflow](https://github.com/pykkkkk/dsh-info-check/blob/main/docs/FLOW.md): 任务书、预算、验收、交付的完整流程
+- [References](https://github.com/pykkkkk/dsh-info-check/blob/main/docs/REFERENCES.md): 预算预测的学术来源与第三方致谢
+- [Third-party notices](https://github.com/pykkkkk/dsh-info-check/blob/main/THIRD_PARTY_NOTICES.md): 依赖与许可
+
+## Optional
+
+- [Security](https://github.com/pykkkkk/dsh-info-check/blob/main/SECURITY.md): 数据与威胁模型

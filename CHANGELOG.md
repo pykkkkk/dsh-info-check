@@ -4,6 +4,27 @@ All notable user-facing changes are documented here. DSH compatibility is pinned
 
 此处记录所有面向用户的重要变更；中文为英文条目的对照翻译。DSH 兼容性由 `engines.dsh` 固定。
 
+## 0.3.5 — 2026-12-29
+
+兼容 DSH 0.4.0-rc.1，新增 Timeline 任务树同步，并修复任务档案列表的列对齐。
+
+### 新增
+
+- Timeline 任务树同步：启用 Timeline 插件时，把“任务书+预算”、各里程碑验收和“交付验收”单向同步进任务树，节点状态随验收、预算审核、暂停与交付确认更新。
+
+### 修复
+
+- 任务档案列表：表头与行统一为 6 列，标题超过 10 字截断并悬停显示全名，不再换行压住日期。
+- 兼容 DSH 0.4.0-rc.1：`engines.dsh` 改为 `^0.4.0-rc.1`，客户端注入改用 `remote:commands` 与 `remote:settings`。
+- 监理与审计子 agent 不再使用 `outputSchema` 或 `structured`，改为校验 `stopReason` 后解析最终文本输出。
+- 进度投影在状态未变化时复用引用与视图；后台任务监听 `detached` 事件并按会话读取任务。
+
+### 验证
+
+- 18 个测试文件与 client smoke 共 19 个测试文件全部通过；self-check 57 项通过。
+- 在 DSH 0.4.0-rc.1 桌面 profile 启用：3 个组件行均为 active，宿主工具与客户端槽位注册可见。
+- Timeline 任务树同步在三里程碑任务上实地回放通过：节点状态与验收、预算审核、交付结果一致。
+
 ## 0.3.4 — 2026-12-02
 
 本版本新增任务模式询问与“预算的充分使用”，并收敛错误重试与任务档案。
