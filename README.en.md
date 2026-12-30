@@ -2,9 +2,9 @@
 
 dsh-info-check manages a DeepSeek Harness task as a small engineering contract: the user is the client and the agent is the contractor. It confirms the task book, locks a CNY budget, accepts each milestone with evidence, and settles the budget at delivery.
 
-[![Version](https://img.shields.io/badge/version-0.3.5-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
+[![Version](https://img.shields.io/badge/version-0.4.0-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
 [![License](https://img.shields.io/badge/license-MIT-4D6BFE?style=flat-square&labelColor=1F1F1F)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-0.4.0--rc.1-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH](https://img.shields.io/badge/DSH-0.4.0-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
 
 ![dsh-info-check](docs/social-preview.png)
 
@@ -16,7 +16,7 @@ dsh-info-check adds four confirmation points to the workflow, so you can review 
 
 ## Quick start
 
-1. Install `dsh-info-check@0.3.5` from the DSH plugin page, or run `npm install dsh-info-check@0.3.5`.
+1. Install `dsh-info-check@0.4.0` from the DSH plugin page, or run `npm install dsh-info-check@0.4.0`.
 2. Reload the plugin and turn on **Info checker** in the current conversation, or run `/dsh-info-check on`.
 3. Give the agent a task. It will present a task book, a budget plan, per-milestone acceptance, and finally delivery and settlement.
 
@@ -259,12 +259,12 @@ dsh-info-check
 Or use npm:
 
 ```sh
-npm install dsh-info-check@0.3.5
+npm install dsh-info-check@0.4.0
 ```
 
 Refresh the page after installing. A small underlined **Info checker** switch will appear next to the agent preset.
 
-Built for DSH `0.4.x`; currently tested with `0.4.0-rc.1`.
+Compatible with DSH `0.4.0` (including `0.4.0-rc.2` and later `0.4.x`).
 
 ## Check after install
 
@@ -337,12 +337,11 @@ Before the final result, the agent explains how complete it is, what it delivers
 
 The **Info checker** switch next to the title only affects the current conversation.
 
-Click the underlined words to open settings. It has two tabs:
+Click the underlined words to open the conversation settings:
 
-- **Current**: toggles only this conversation, effective immediately;
-- **Global**: persisted defaults applied to new conversations.
+- **Current conversation and workspace**: toggles only this conversation (effective immediately), edits the current workspace's quality standard, and opens the ledger, retrospective, quality-standard, and budget-standard locations.
 
-Global settings include:
+Global settings moved to **DSH Plugins page → dsh-info-check → Settings**. There you can adjust:
 
 - UI language: Auto / 中文 / English;
 - Supervisor subagent;
@@ -357,10 +356,10 @@ Global settings include:
 - whether to keep a ledger, and where to put it;
 - whether retrospectives run automatically;
 - supervision mode: strict checks or advisory;
-- quality standard: enter your own requirements, saved into `.dsh-info-check/quality-standard.md`;
-- file locations: open the ledger, retrospective, quality standard, or budget standard directly.
 
-Changes take effect immediately; no restart is needed.
+The quality standard and file locations depend on the current workspace and stay in the conversation settings; saving writes `.dsh-info-check/quality-standard.md`.
+
+Changes take effect immediately after saving; no restart is needed.
 
 Useful commands:
 

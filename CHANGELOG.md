@@ -4,6 +4,32 @@ All notable user-facing changes are documented here. DSH compatibility is pinned
 
 此处记录所有面向用户的重要变更；中文为英文条目的对照翻译。DSH 兼容性由 `engines.dsh` 固定。
 
+## 0.4.0 — 2026-12-30
+
+Aligned the package version with DSH 0.4, moved global settings to the DSH plugin page, and declared compatibility with DSH 0.4.0.
+版本与 DSH 0.4 对齐，全局设置迁移到 DSH 插件页，并声明兼容 DSH 0.4.0。
+
+### 新增 / Added
+
+- Global settings moved to the DSH plugin page configuration tab (`plugins.bundle.config`): UI language, milestone count, expectation level, tool/background timeout, auto-skip timer, detail question count, new-conversation default, ledger switch and path, supervision mode, audit and supervisor subagents, error retry and limit, and automatic retrospective. Saving submits only the global fields.
+  - 中文：全局设置迁移到 DSH 插件页的设置子页（`plugins.bundle.config`）：界面语言、里程碑数量、期望程度、工具/后台超时、自动计时、细节问题数、新对话默认开启、台账开关与路径、监督方式、审计与监理子 agent、错误重试与上限、自动复盘；保存时只提交全局字段。
+
+### 变更 / Changed
+
+- The in-conversation settings dialog keeps only the current-conversation switch, the current workspace quality standard, and file locations; saving updates only `qualityStandard`.
+  - 中文：会话内设置弹窗只保留当前对话开关、当前工作区质量标准与文件位置；保存时只更新 `qualityStandard`。
+- Version bumped to 0.4.0 to match DSH 0.4; `engines.dsh` and DSH client peer dependencies now use `^0.4.0-rc.2`, covering the current DSH 0.4.0-rc.2 and later 0.4.x releases including 0.4.0.
+  - 中文：版本升级为 0.4.0，与 DSH 0.4 对齐；`engines.dsh` 与 DSH 客户端 peer 依赖改为 `^0.4.0-rc.2`，兼容当前 DSH 0.4.0-rc.2 及后续 0.4.x（含 0.4.0）。
+- Client injection adds `@deepseek-ai/dsh-client-ui-plugin-manager` to register the plugin page settings form.
+  - 中文：客户端注入新增 `@deepseek-ai/dsh-client-ui-plugin-manager`，用于注册插件页设置表单。
+
+### 验证 / Verification
+
+- All 19 test files (including client smoke) pass; `self-check --dsh-version 0.4.0-rc.2` reports 57 passed; `minimal-test` passes.
+  - 中文：19 个测试文件（含 client smoke）全部通过；`self-check --dsh-version 0.4.0-rc.2` 57 项通过；`minimal-test` 通过。
+- Plugin page rendering and saving still need a manual check in DSH 0.4.0-rc.2 after reloading DIC (no browser DOM screenshot).
+  - 中文：插件页设置渲染与保存需重载 DIC 插件后在 DSH 0.4.0-rc.2 中人工确认（未做浏览器 DOM 截图）。
+
 ## 0.3.5 — 2026-12-29
 
 兼容 DSH 0.4.0-rc.1，新增 Timeline 任务树同步，并修复任务档案列表的列对齐。

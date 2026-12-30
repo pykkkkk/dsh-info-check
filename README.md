@@ -2,9 +2,9 @@
 
 dsh-info-check 把 DeepSeek Harness 中的一次任务当作小型工程合同来管理：用户是甲方、Agent 是乙方，先用任务书确认目标与完成标准，再按 token 单价锁定预算，逐个里程碑验收与预算审核，最后交付确认并结算预算。
 
-[![version](https://img.shields.io/badge/version-0.3.5-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
+[![version](https://img.shields.io/badge/version-0.4.0-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/pykkkkk/dsh-info-check/releases)
 [![license](https://img.shields.io/badge/license-MIT-4D6BFE?style=flat-square&labelColor=1F1F1F)](LICENSE)
-[![DSH 版本](https://img.shields.io/badge/DSH%E7%89%88%E6%9C%AC-0.4.0--rc.1-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
+[![DSH 版本](https://img.shields.io/badge/DSH%E7%89%88%E6%9C%AC-0.4.0-4D6BFE?style=flat-square&labelColor=1F1F1F)](https://github.com/deepseek-ai/deepseek-harness)
 
 ![dsh-info-check](docs/social-preview.png)
 
@@ -18,7 +18,7 @@ Agent 接到任务后直接进入执行，理解偏差往往到交付时才暴�
 
 ## 快速开始 / Quick start
 
-1. 在 DSH 插件页安装 `dsh-info-check@0.3.5`，或在终端执行 `npm install dsh-info-check@0.3.5`。
+1. 在 DSH 插件页安装 `dsh-info-check@0.4.0`，或在终端执行 `npm install dsh-info-check@0.4.0`。
 2. 重新加载插件，在当前对话打开“信息核对”开关，或执行 `/dsh-info-check on`。
 3. 直接提出任务；agent 会先给任务书，再给预算方案，然后逐里程碑验收，最后交付和结算。
 
@@ -261,12 +261,12 @@ dsh-info-check
 也可以使用 npm：
 
 ```sh
-npm install dsh-info-check@0.3.5
+npm install dsh-info-check@0.4.0
 ```
 
 安装后刷新页面。标题旁会出现一个带下划线的 **信息核对** 开关。
 
-适用于 DSH `0.4.x`，当前验证版本为 `0.4.0-rc.1`。
+兼容 DSH `0.4.0`（含 `0.4.0-rc.2` 及后续 `0.4.x`）。
 
 ## 安装后检查
 
@@ -337,12 +337,11 @@ node scripts/self-check.mjs
 
 标题旁的 **信息核对** 开关只影响当前对话。
 
-点击下划线文字可以打开设置。设置分为两个标签：
+点击下划线文字可以打开会话设置：
 
-- **当前**：只切换当前对话是否启用，立即生效；
-- **全局上线**：持久化默认值，保存后用于之后的新会话。
+- **当前对话与工作区**：切换当前对话是否启用（立即生效），维护当前工作区的质量标准，以及打开台账、复盘分析、质量标准和预算标准的位置。
 
-全局上线里可以调整：
+全局设置已移到 **DSH 插件页 → dsh-info-check → 设置**。这里可以调整：
 
 - 界面语言：自动 / 中文 / English；
 - 监理子 Agent；
@@ -357,10 +356,10 @@ node scripts/self-check.mjs
 - 是否记录台账，以及台账路径；
 - 是否自动复盘；
 - 监督方式：严格门禁 / 仅提醒；
-- 质量标准：自己填写质量要求，保存后写入 `.dsh-info-check/quality-standard.md`；
-- 文件位置：直接打开台账、复盘分析、质量标准和预算标准的所在位置。
 
-改动会立即生效，不需要重启。
+质量标准与文件位置依赖当前工作区，仍在会话设置里维护；保存到 `.dsh-info-check/quality-standard.md`。
+
+保存后立即生效，不需要重启。
 
 常用命令：
 

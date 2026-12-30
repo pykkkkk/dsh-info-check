@@ -1,6 +1,6 @@
 {
   "name": "dsh-info-check",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "publishConfig": {
     "access": "public"
   },
@@ -29,7 +29,7 @@
   ],
   "engines": {
     "node": ">=20",
-    "dsh": "^0.4.0-rc.1"
+    "dsh": "^0.4.0-rc.2"
   },
   "scripts": {
     "selfcheck": "node scripts/self-check.mjs",
@@ -41,7 +41,8 @@
     "pack": "npm pack --dry-run"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-client-ui-conversation": "^0.4.0-rc.1"
+    "@deepseek-ai/dsh-client-ui-conversation": "^0.4.0-rc.2",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": "^0.4.0-rc.2"
   },
   "exports": {
     ".": "./index.js",
@@ -79,7 +80,8 @@
       "platform": "web",
       "immediately": true,
       "inject": [
-        "@deepseek-ai/dsh-client-ui-conversation"
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
       ]
     }
   }

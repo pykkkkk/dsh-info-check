@@ -49,7 +49,7 @@ window.__ModuleLoader__.load({
 .ic-resize::after{content:'';width:3px;height:42px;border-radius:99px;background:var(--ic-border);opacity:.35;transition:opacity .15s,background .15s}
 .ic-resize:hover::after,.ic-resize:focus-visible::after{opacity:1;background:var(--ic-primary)}
 .ic-resize:focus-visible{outline:2px solid var(--ic-primary);outline-offset:2px}
-.ic-card,.ic-toggle{--ic-primary:#4D6BFE;--ic-primary-ink:#3B55D4;--ic-primary-tint:#EEF1FF;--ic-ink:#1F1F1F;--ic-text-2:#64748B;--ic-text-3:#94A3B8;--ic-bg:#F5F6F8;--ic-surface:#FFFFFF;--ic-read:#FAFBFC;--ic-line:#E5E7EB;--ic-line-soft:#EFF1F4;--ic-border:#D7DCE3;--ic-warn:#B45309;--ic-error:#DC2626;--ic-spring:cubic-bezier(.34,1.56,.64,1);--ic-sh:0 18px 44px rgba(15,23,42,.10),0 3px 10px rgba(15,23,42,.05);font-family:"Urbanist","Segoe UI",system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+.ic-card,.ic-toggle,.ic-settings-page{--ic-primary:#4D6BFE;--ic-primary-ink:#3B55D4;--ic-primary-tint:#EEF1FF;--ic-ink:#1F1F1F;--ic-text-2:#64748B;--ic-text-3:#94A3B8;--ic-bg:#F5F6F8;--ic-surface:#FFFFFF;--ic-read:#FAFBFC;--ic-line:#E5E7EB;--ic-line-soft:#EFF1F4;--ic-border:#D7DCE3;--ic-warn:#B45309;--ic-error:#DC2626;--ic-spring:cubic-bezier(.34,1.56,.64,1);--ic-sh:0 18px 44px rgba(15,23,42,.10),0 3px 10px rgba(15,23,42,.05);font-family:"Urbanist","Segoe UI",system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
 .ic-card{position:relative;display:flex;flex-direction:column;box-sizing:border-box;width:100%;border:1px solid var(--ic-line);border-radius:14px;background:var(--ic-surface);color:var(--ic-ink);box-shadow:var(--ic-sh);overflow:hidden;animation:ic-in .18s cubic-bezier(.2,.8,.2,1)}
 .ic-card-compact{min-height:0}
 .ic-head{display:flex;align-items:center;gap:10px;padding:18px 24px 14px;border-bottom:1px solid var(--ic-line-soft);flex:0 0 auto}
@@ -116,6 +116,11 @@ window.__ModuleLoader__.load({
 .ic-set-control .ic-input-num{width:72px;flex:0 0 72px}
 .ic-set-control .ic-set-path{width:210px;flex:0 0 210px}
 @media (max-width:600px){.ic-expect{grid-template-columns:1fr}.ic-set-row{flex-direction:column;gap:7px}.ic-set-control{justify-content:flex-start}.ic-set-control .ic-set-path{width:100%;flex:1 1 auto}}
+.ic-settings-page{position:relative;display:flex;flex-direction:column;gap:16px;padding:2px 0 6px;color:var(--ic-ink)}
+.ic-settings-page-head{display:flex;flex-direction:column;gap:4px}
+.ic-settings-page-title{font-size:15px;font-weight:700;line-height:1.4;color:var(--ic-ink)}
+.ic-settings-page-desc{font-size:11px;line-height:1.6;color:var(--ic-text-3)}
+.ic-settings-page-actions{display:flex;align-items:center;gap:8px;padding-top:4px}
 .ic-step{display:flex;flex-direction:column;gap:10px}
 .ic-count-row{display:flex;align-items:center;gap:8px;padding:10px 24px 0;flex:0 0 auto}
 .ic-count{font-size:11px;color:var(--ic-text-3);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -554,14 +559,17 @@ window.__ModuleLoader__.load({
       'settings.current': '当前对话',
       'settings.currentOn': '已开启',
       'settings.currentOff': '已关闭',
-      'settings.currentHint': '只影响当前对话；全局设置保存后立即生效。',
+      'settings.currentHint': '只影响当前对话；全局默认值请到 DSH 插件页 → dsh-info-check → 设置。',
       'settings.currentToggle': '切换当前对话',
       'settings.tabCurrent': '当前',
       'settings.tabGlobal': '全局上线',
       'settings.currentSection': '当前会话',
       'settings.globalSection': '全局上线设置',
-      'settings.currentOnlyHint': '这里只控制当前对话；全局默认值请到“全局上线”。',
+      'settings.currentOnlyHint': '这里只控制当前对话与当前工作区；全局设置请到 DSH 插件页 → dsh-info-check → 设置。',
       'settings.globalOnlyHint': '这些值会写入全局配置，对之后的新会话生效。',
+      'settings.pageTitle': '全局设置',
+      'settings.pageDesc': '这些值会写入全局配置，对之后的新会话生效；保存后立即生效。',
+      'settings.workspaceSection': '当前工作区',
       'settings.language': '语言 Language',
       'settings.languageHint': '选择插件界面语言；“自动”跟随 DSH 当前语言。',
       'settings.languageAuto': '自动',
@@ -914,14 +922,17 @@ window.__ModuleLoader__.load({
       'settings.current': 'This conversation',
       'settings.currentOn': 'On',
       'settings.currentOff': 'Off',
-      'settings.currentHint': 'Only this conversation; global settings apply after saving.',
+      'settings.currentHint': 'Only this conversation; change global defaults in the DSH Plugins page → dsh-info-check → Settings.',
       'settings.currentToggle': 'Toggle this conversation',
       'settings.tabCurrent': 'Current',
       'settings.tabGlobal': 'Global',
       'settings.currentSection': 'This conversation',
       'settings.globalSection': 'Global settings',
-      'settings.currentOnlyHint': 'This only controls the current conversation; change defaults under “Global”.',
+      'settings.currentOnlyHint': 'This only controls the current conversation and workspace; change global settings in the DSH Plugins page → dsh-info-check → Settings.',
       'settings.globalOnlyHint': 'These values are written to global config and apply to new conversations.',
+      'settings.pageTitle': 'Global settings',
+      'settings.pageDesc': 'These values are written to global config and apply to new conversations; changes take effect after saving.',
+      'settings.workspaceSection': 'This workspace',
       'settings.language': 'Language',
       'settings.languageHint': 'Choose the plugin UI language; Auto follows the current DSH language.',
       'settings.languageAuto': 'Auto',
@@ -2643,8 +2654,302 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function createSettingsPanel(ctx) {
-      return function SettingsPanel({ onClose, enabled, busy, sessionId, onToggle }) {
+    function readSettingsEntry(remote, t) {
+      if (remote === undefined || typeof remote.describe !== 'function') {
+        return Promise.reject(new Error(t('settings.unavailable')))
+      }
+      let request
+      try {
+        request = remote.describe()
+      } catch {
+        return Promise.reject(new Error(t('settings.loadFailed')))
+      }
+      return Promise.resolve(request).then((response) => {
+        if (response !== null && typeof response === 'object' && response.ok === false) {
+          throw new Error(response.error?.message ?? t('settings.loadFailed'))
+        }
+        const result = response !== null && typeof response === 'object' && response.ok === true
+          ? response.value
+          : response
+        const namespaces = Array.isArray(result)
+          ? result
+          : result?.namespaces ?? result?.sections ?? []
+        const entry = namespaces.find((item) => {
+          const name = String(item?.ns ?? '')
+          if (name.includes('dsh-info-check') || name.includes('info-check')) return true
+          return item?.value !== undefined && ('milestoneCount' in item.value || 'timeoutSeconds' in item.value)
+        })
+        if (entry === undefined) throw new Error(t('settings.noEntry'))
+        const value = entry.value ?? entry.user ?? {}
+        return { ns: entry.ns, revision: entry.revision, values: normalizeSettings(value) }
+      })
+    }
+
+    function responseValue(response) {
+      return response !== null && typeof response === 'object' && response.ok === true
+        ? response.value
+        : response
+    }
+
+    function globalSettingsPatch(values) {
+      return {
+        milestoneCount: values.milestoneCount,
+        expectation: values.expectation,
+        timeoutSeconds: values.timeoutSeconds,
+        maxQuestions: values.maxQuestions,
+        defaultEnabled: values.defaultEnabled,
+        ledgerEnabled: values.ledgerEnabled,
+        ledgerPath: values.ledgerPath,
+        autoRetrospective: values.autoRetrospective,
+        auditAgent: values.auditAgent,
+        supervisorAgent: values.supervisorAgent,
+        errorRetry: values.errorRetry,
+        errorRetryLimit: values.errorRetryLimit,
+        toolTimeoutSeconds: values.toolTimeoutSeconds,
+        language: values.language,
+        supervisionMode: values.supervisionMode,
+      }
+    }
+
+    function renderGlobalSettingSections(t, values, saving, update) {
+      return [
+        React.createElement('div', { key: 'language', className: 'ic-set-section' },
+          React.createElement('div', { className: 'ic-set-head' }, t('settings.language')),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.language')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.languageHint'))),
+            React.createElement('div', { className: 'ic-seg' },
+              [['auto', 'settings.languageAuto'], ['zh', 'settings.languageZh'], ['en', 'settings.languageEn']].map(([value, key]) =>
+                React.createElement('button', {
+                  key: value,
+                  type: 'button',
+                  className: values.language === value ? 'on' : '',
+                  disabled: saving,
+                  onClick: () => { update('language', value); setLanguage(value) },
+                }, t(key)))))),
+        React.createElement('div', { key: 'preferences', className: 'ic-set-section' },
+          React.createElement('div', { className: 'ic-set-head' }, t('settings.preferences')),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.milestones')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.milestonesHint'))),
+            React.createElement('div', { className: 'ic-set-control' },
+              React.createElement('div', { className: 'ic-seg' },
+                [1, 2, 3, 4, 5].map(number => React.createElement('button', {
+                  key: number,
+                  type: 'button',
+                  className: number === values.milestoneCount ? 'on' : '',
+                  disabled: saving,
+                  onClick: () => update('milestoneCount', number),
+                }, String(number)))))),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.expectation')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.expectationHint'))),
+            null),
+          React.createElement('div', { className: 'ic-expect' },
+            [
+              ['perfect', t('settings.perfect'), t('settings.perfectDesc')],
+              ['good', t('settings.good'), t('settings.goodDesc')],
+              ['pass', t('settings.pass'), t('settings.passDesc')],
+            ].map(([id, label, description]) => React.createElement('button', {
+              key: id,
+              type: 'button',
+              className: values.expectation === id ? 'on' : '',
+              disabled: saving,
+              onClick: () => update('expectation', id),
+            },
+            React.createElement('b', null, label),
+            React.createElement('span', null, description))))),
+        React.createElement('div', { key: 'toolTimeout', className: 'ic-set-section' },
+          React.createElement('div', { className: 'ic-set-head' }, t('settings.toolTimeout')),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.toolTimeout')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.toolTimeoutHint'))),
+            React.createElement('div', { className: 'ic-set-control' },
+              React.createElement('input', {
+                className: 'ic-input ic-input-num',
+                type: 'number',
+                min: 30,
+                max: 3600,
+                value: values.toolTimeoutSeconds,
+                disabled: saving,
+                onChange: (event) => update('toolTimeoutSeconds', event.target.value === '' ? 0 : Number(event.target.value)),
+              }),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.seconds')),
+              React.createElement('div', { className: 'ic-preset' },
+                [180, 300, 600].map(number => React.createElement('button', {
+                  key: number,
+                  type: 'button',
+                  className: values.toolTimeoutSeconds === number ? 'on' : '',
+                  disabled: saving,
+                  onClick: () => update('toolTimeoutSeconds', number),
+                }, String(number))))))),
+        React.createElement('div', { key: 'timer', className: 'ic-set-section' },
+          React.createElement('div', { className: 'ic-set-head' }, t('settings.timer')),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.timeout')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.timeoutHint'))),
+            React.createElement('div', { className: 'ic-set-control' },
+              React.createElement('input', {
+                className: 'ic-input ic-input-num',
+                type: 'number',
+                min: 5,
+                max: 600,
+                value: values.timeoutSeconds,
+                disabled: saving,
+                onChange: (event) => update('timeoutSeconds', event.target.value === '' ? 0 : Number(event.target.value)),
+              }),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.seconds')),
+              React.createElement('div', { className: 'ic-preset' },
+                [30, 60, 90, 120].map(number => React.createElement('button', {
+                  key: number,
+                  type: 'button',
+                  className: values.timeoutSeconds === number ? 'on' : '',
+                  disabled: saving,
+                  onClick: () => update('timeoutSeconds', number),
+                }, String(number))))))),
+        React.createElement('div', { key: 'review', className: 'ic-set-section' },
+          React.createElement('div', { className: 'ic-set-head' }, t('settings.review')),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.maxQuestions')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.maxQuestionsHint'))),
+            React.createElement('div', { className: 'ic-set-control' },
+              React.createElement('input', {
+                className: 'ic-input ic-input-num',
+                type: 'number',
+                min: 1,
+                max: 6,
+                value: values.maxQuestions,
+                disabled: saving,
+                onChange: (event) => update('maxQuestions', event.target.value === '' ? 0 : Number(event.target.value)),
+              }))),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.defaultEnabled')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.defaultEnabledHint'))),
+            React.createElement('button', {
+              type: 'button',
+              role: 'switch',
+              'aria-checked': values.defaultEnabled,
+              'aria-label': t('settings.defaultEnabled'),
+              className: `ic-settings-switch${values.defaultEnabled ? ' on' : ''}`,
+              disabled: saving,
+              onClick: () => update('defaultEnabled', !values.defaultEnabled),
+            }, React.createElement('i'))),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.ledger')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.ledgerHint'))),
+            React.createElement('button', {
+              type: 'button',
+              role: 'switch',
+              'aria-checked': values.ledgerEnabled,
+              'aria-label': t('settings.ledger'),
+              className: `ic-settings-switch${values.ledgerEnabled ? ' on' : ''}`,
+              disabled: saving,
+              onClick: () => update('ledgerEnabled', !values.ledgerEnabled),
+            }, React.createElement('i'))),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.supervision')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.supervisionHint'))),
+            React.createElement('div', { className: 'ic-seg' },
+              [['strict', 'settings.supervisionStrict'], ['advisory', 'settings.supervisionAdvisory']].map(([value, key]) =>
+                React.createElement('button', {
+                  key: value,
+                  type: 'button',
+                  className: values.supervisionMode === value ? 'on' : '',
+                  disabled: saving,
+                  onClick: () => update('supervisionMode', value),
+                }, t(key))))),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.auditAgent')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.auditAgentHint'))),
+            React.createElement('button', {
+              type: 'button',
+              role: 'switch',
+              'aria-checked': values.auditAgent,
+              'aria-label': t('settings.auditAgent'),
+              className: `ic-settings-switch${values.auditAgent ? ' on' : ''}`,
+              disabled: saving,
+              onClick: () => update('auditAgent', !values.auditAgent),
+            }, React.createElement('i'))),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.supervisorAgent')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.supervisorAgentHint'))),
+            React.createElement('button', {
+              type: 'button',
+              role: 'switch',
+              'aria-checked': values.supervisorAgent,
+              'aria-label': t('settings.supervisorAgent'),
+              className: `ic-settings-switch${values.supervisorAgent ? ' on' : ''}`,
+              disabled: saving,
+              onClick: () => update('supervisorAgent', !values.supervisorAgent),
+            }, React.createElement('i'))),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.errorRetry')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.errorRetryHint'))),
+            React.createElement('button', {
+              type: 'button',
+              role: 'switch',
+              'aria-checked': values.errorRetry,
+              'aria-label': t('settings.errorRetry'),
+              className: 'ic-settings-switch' + (values.errorRetry ? ' on' : ''),
+              disabled: saving,
+              onClick: () => update('errorRetry', !values.errorRetry),
+            }, React.createElement('i'))),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.errorRetryLimit')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.errorRetryLimitHint'))),
+            React.createElement('div', { className: 'ic-set-control' },
+              React.createElement('input', {
+                className: 'ic-input ic-input-num',
+                type: 'number',
+                min: 2,
+                max: 8,
+                value: values.errorRetryLimit,
+                disabled: saving,
+                onChange: (event) => update('errorRetryLimit', event.target.value === '' ? 0 : Number(event.target.value)),
+              }))),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.autoRetrospective')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.autoRetrospectiveHint'))),
+            React.createElement('button', {
+              type: 'button',
+              role: 'switch',
+              'aria-checked': values.autoRetrospective,
+              'aria-label': t('settings.autoRetrospective'),
+              className: `ic-settings-switch${values.autoRetrospective ? ' on' : ''}`,
+              disabled: saving,
+              onClick: () => update('autoRetrospective', !values.autoRetrospective),
+            }, React.createElement('i'))),
+          React.createElement('div', { className: 'ic-set-row' },
+            React.createElement('div', { className: 'ic-set-copy' },
+              React.createElement('span', { className: 'ic-set-label' }, t('settings.ledgerPath')),
+              React.createElement('span', { className: 'ic-set-hint' }, t('settings.ledgerPathHint'))),
+            React.createElement('div', { className: 'ic-set-control' },
+              React.createElement('input', {
+                className: 'ic-input ic-set-path',
+                type: 'text',
+                value: values.ledgerPath,
+                disabled: saving || !values.ledgerEnabled,
+                onChange: (event) => update('ledgerPath', event.target.value),
+              })))),
+      ]
+    }
+
+    function createPluginSettingsPage(ctx) {
+      function PluginSettingsForm() {
         const t = useTranslate(ctx)
         let remote
         try {
@@ -2652,80 +2957,26 @@ window.__ModuleLoader__.load({
         } catch {
           remote = undefined
         }
-        const [values, setValues] = React.useState({
-          milestoneCount: 3,
-          expectation: 'good',
-          timeoutSeconds: 60,
-          maxQuestions: 3,
-          defaultEnabled: true,
-          ledgerEnabled: true,
-          autoRetrospective: true,
-          auditAgent: false,
-          supervisorAgent: false,
-          errorRetry: true,
-          errorRetryLimit: 3,
-          toolTimeoutSeconds: 180,
-          language: 'auto',
-          supervisionMode: 'strict',
-          qualityStandard: '',
-          ledgerPath: '.dsh-info-check/ledger.md',
-        })
+        const [values, setValues] = React.useState(normalizeSettings({}))
         const [loading, setLoading] = React.useState(true)
         const [saving, setSaving] = React.useState(false)
         const [error, setError] = React.useState('')
-        const [openError, setOpenError] = React.useState('')
         const [saved, setSaved] = React.useState(false)
-        const [settingsTab, setSettingsTab] = React.useState('current')
         const [ns, setNs] = React.useState('')
         const [revision, setRevision] = React.useState(undefined)
 
         React.useEffect(() => {
           let alive = true
-          if (remote === undefined || typeof remote.describe !== 'function') {
-            setError(t('settings.unavailable'))
-            setLoading(false)
-            return () => { alive = false }
-          }
-          let request
-          try {
-            request = remote.describe()
-          } catch {
-            setError(t('settings.loadFailed'))
-            setLoading(false)
-            return () => { alive = false }
-          }
-          Promise.resolve(request).then((response) => {
+          readSettingsEntry(remote, t).then((entry) => {
             if (!alive) return
-            if (response !== null && typeof response === 'object' && response.ok === false) {
-              setError(response.error?.message ?? t('settings.loadFailed'))
-              setLoading(false)
-              return
-            }
-            const result = response !== null && typeof response === 'object' && response.ok === true
-              ? response.value
-              : response
-            const namespaces = Array.isArray(result)
-              ? result
-              : result?.namespaces ?? result?.sections ?? []
-            const entry = namespaces.find((item) => {
-              const name = String(item?.ns ?? '')
-              if (name.includes('dsh-info-check') || name.includes('info-check')) return true
-              return item?.value !== undefined && ('milestoneCount' in item.value || 'timeoutSeconds' in item.value)
-            })
-            if (entry === undefined) {
-              setError(t('settings.noEntry'))
-              setLoading(false)
-              return
-            }
-            const value = entry.value ?? entry.user ?? {}
             setNs(entry.ns)
             setRevision(entry.revision)
-            setValues(normalizeSettings(value))
-            setLanguage(normalizeSettings(value).language)
+            setValues(entry.values)
+            setLanguage(entry.values.language)
             setLoading(false)
-          }).catch(() => {
+          }).catch((loadError) => {
             if (!alive) return
-            setError(t('settings.loadFailed'))
+            setError(String(loadError?.message ?? t('settings.loadFailed')))
             setLoading(false)
           })
           return () => { alive = false }
@@ -2739,7 +2990,132 @@ window.__ModuleLoader__.load({
         const reset = () => {
           setSaved(false)
           setError('')
-          setValues(normalizeSettings({}))
+          const defaults = normalizeSettings({})
+          setValues(defaults)
+          setLanguage(defaults.language)
+        }
+
+        const save = () => {
+          if (saving || ns === '') return
+          const next = normalizeSettings(values)
+          if (next.ledgerPath === '') {
+            setError(t('settings.ledgerRequired'))
+            return
+          }
+          setSaving(true)
+          setError('')
+          setSaved(false)
+          if (remote === undefined || typeof remote.update !== 'function') {
+            setSaving(false)
+            setError(t('settings.unavailable'))
+            return
+          }
+          let request
+          try {
+            request = remote.update(ns, globalSettingsPatch(next), revision)
+          } catch (saveError) {
+            setSaving(false)
+            setError(`${t('settings.saveFailed')}：${String(saveError?.message ?? saveError)}`)
+            return
+          }
+          Promise.resolve(request).then((response) => {
+            if (response !== null && typeof response === 'object' && response.ok === false) {
+              setSaving(false)
+              setError(`${t('settings.saveFailed')}：${response.error?.message ?? JSON.stringify(response.error ?? {})}`)
+              return
+            }
+            const result = responseValue(response)
+            if (result !== undefined && result !== null && typeof result.revision === 'number') {
+              setRevision(result.revision)
+            }
+            setLanguage(next.language)
+            setSaving(false)
+            setSaved(true)
+          }).catch((saveError) => {
+            setSaving(false)
+            setError(`${t('settings.saveFailed')}：${String(saveError?.message ?? saveError)}`)
+          })
+        }
+
+        const body = loading
+          ? React.createElement('div', { className: 'ic-settings-loading' }, t('settings.loading'))
+          : ns === ''
+            ? React.createElement('div', { className: 'ic-settings-error' }, error)
+            : React.createElement('div', { className: 'ic-settings' },
+              ...renderGlobalSettingSections(t, values, saving, update),
+              error === '' ? null : React.createElement('div', { className: 'ic-settings-error' }, error))
+
+        return React.createElement(React.Fragment, null,
+          React.createElement('style', null, PANEL_CSS),
+          React.createElement('div', { className: 'ic-settings-page' },
+            React.createElement('div', { className: 'ic-settings-page-head' },
+              React.createElement('div', { className: 'ic-settings-page-title' }, t('settings.pageTitle')),
+              React.createElement('div', { className: 'ic-settings-page-desc' }, t('settings.pageDesc'))),
+            body,
+            ns === '' ? null : React.createElement('div', { className: 'ic-settings-page-actions' },
+              React.createElement(RippleButton, {
+                className: 'ic-btn ic-btn-ghost',
+                disabled: saving,
+                onClick: reset,
+              }, t('settings.reset')),
+              React.createElement('span', { className: 'ic-spacer' }),
+              React.createElement(RippleButton, {
+                className: 'ic-btn ic-btn-primary',
+                disabled: saving || loading,
+                onClick: save,
+              }, saving ? t('settings.saving') : saved ? t('settings.saved') : t('settings.save')))))
+      }
+
+      return function PluginSettingsPage(props) {
+        if (props?.view !== 'page') return null
+        return React.createElement(PluginSettingsForm)
+      }
+    }
+
+    function createSettingsPanel(ctx) {
+      return function SettingsPanel({ onClose, enabled, busy, sessionId, onToggle }) {
+        const t = useTranslate(ctx)
+        let remote
+        try {
+          remote = ctx.remote?.settings
+        } catch {
+          remote = undefined
+        }
+        const [values, setValues] = React.useState(normalizeSettings({}))
+        const [loading, setLoading] = React.useState(true)
+        const [saving, setSaving] = React.useState(false)
+        const [error, setError] = React.useState('')
+        const [openError, setOpenError] = React.useState('')
+        const [saved, setSaved] = React.useState(false)
+        const [ns, setNs] = React.useState('')
+        const [revision, setRevision] = React.useState(undefined)
+
+        React.useEffect(() => {
+          let alive = true
+          readSettingsEntry(remote, t).then((entry) => {
+            if (!alive) return
+            setNs(entry.ns)
+            setRevision(entry.revision)
+            setValues(entry.values)
+            setLanguage(entry.values.language)
+            setLoading(false)
+          }).catch((loadError) => {
+            if (!alive) return
+            setError(String(loadError?.message ?? t('settings.loadFailed')))
+            setLoading(false)
+          })
+          return () => { alive = false }
+        }, [])
+
+        const update = (key, value) => {
+          setSaved(false)
+          setValues(previous => ({ ...previous, [key]: value }))
+        }
+
+        const reset = () => {
+          setSaved(false)
+          setError('')
+          setValues(previous => ({ ...previous, qualityStandard: '' }))
         }
 
         const syncQuality = (text) => {
@@ -2767,10 +3143,6 @@ window.__ModuleLoader__.load({
         const save = () => {
           if (saving || ns === '') return
           const next = normalizeSettings(values)
-          if (next.ledgerPath === '') {
-            setError(t('settings.ledgerRequired'))
-            return
-          }
           setSaving(true)
           setError('')
           setSaved(false)
@@ -2781,11 +3153,12 @@ window.__ModuleLoader__.load({
           }
           let request
           try {
-            // Keep the loaded revision; the Host probe confirms it is valid.
-            request = remote.update(ns, next, revision)
-          } catch (error) {
+            // Only the workspace quality standard belongs to the session
+            // dialog; global fields are edited on the plugin settings page.
+            request = remote.update(ns, { qualityStandard: next.qualityStandard }, revision)
+          } catch (saveError) {
             setSaving(false)
-            setError(`${t('settings.saveFailed')}：${String(error?.message ?? error)}`)
+            setError(`${t('settings.saveFailed')}：${String(saveError?.message ?? saveError)}`)
             return
           }
           Promise.resolve(request).then((response) => {
@@ -2794,13 +3167,10 @@ window.__ModuleLoader__.load({
               setError(`${t('settings.saveFailed')}：${response.error?.message ?? JSON.stringify(response.error ?? {})}`)
               return
             }
-            const result = response !== null && typeof response === 'object' && response.ok === true
-              ? response.value
-              : response
+            const result = responseValue(response)
             if (result !== undefined && result !== null && typeof result.revision === 'number') {
               setRevision(result.revision)
             }
-            setLanguage(next.language)
             // Settings are already committed at this point. An empty manual
             // quality standard has nothing to sync; syncing must never turn a
             // successful settings write into a generic "save failed".
@@ -2823,9 +3193,9 @@ window.__ModuleLoader__.load({
               setSaved(true)
               setError(t('settings.qualityWriteFailed'))
             }
-          }).catch((error) => {
+          }).catch((saveError) => {
             setSaving(false)
-            setError(`${t('settings.saveFailed')}：${String(error?.message ?? error)}`)
+            setError(`${t('settings.saveFailed')}：${String(saveError?.message ?? saveError)}`)
           })
         }
 
@@ -2877,20 +3247,9 @@ window.__ModuleLoader__.load({
           ? React.createElement('div', { className: 'ic-settings-loading' }, t('settings.loading'))
           : ns === ''
             ? React.createElement('div', { className: 'ic-settings-error' }, error)
-            : React.createElement('div', { className: 'ic-settings', 'data-settings-tab': settingsTab },
-              React.createElement('div', { className: 'ic-settings-tabs', role: 'tablist' },
-                [['current', 'settings.tabCurrent'], ['global', 'settings.tabGlobal']].map(([id, key]) =>
-                  React.createElement('button', {
-                    key: id,
-                    type: 'button',
-                    role: 'tab',
-                    'aria-selected': settingsTab === id,
-                    className: `ic-settings-tab${settingsTab === id ? ' active' : ''}`,
-                    onClick: () => setSettingsTab(id),
-                  }, t(key)))),
-              React.createElement('div', { className: 'ic-settings-tab-hint' },
-                t(settingsTab === 'current' ? 'settings.currentOnlyHint' : 'settings.globalOnlyHint')),
-              React.createElement('div', { className: 'ic-set-section ic-set-current-section' },
+            : React.createElement('div', { className: 'ic-settings' },
+              React.createElement('div', { className: 'ic-settings-tab-hint' }, t('settings.currentOnlyHint')),
+              React.createElement('div', { className: 'ic-set-section' },
                 React.createElement('div', { className: 'ic-set-head' }, t('settings.currentSection')),
                 React.createElement('div', { className: 'ic-set-current' },
                   React.createElement('div', { className: 'ic-set-copy' },
@@ -2908,58 +3267,10 @@ window.__ModuleLoader__.load({
                       onClick: onToggle,
                     }, React.createElement('i'))))),
               React.createElement('div', { className: 'ic-set-section' },
-                React.createElement('div', { className: 'ic-set-head' }, t('settings.language')),
+                React.createElement('div', { className: 'ic-set-head' }, t('settings.workspaceSection')),
                 React.createElement('div', { className: 'ic-set-row' },
                   React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.language')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.languageHint'))),
-                  React.createElement('div', { className: 'ic-seg' },
-                    [['auto', 'settings.languageAuto'], ['zh', 'settings.languageZh'], ['en', 'settings.languageEn']].map(([value, key]) =>
-                      React.createElement('button', {
-                        key: value,
-                        type: 'button',
-                        className: values.language === value ? 'on' : '',
-                        disabled: saving,
-                        onClick: () => { update('language', value); setLanguage(value) },
-                      }, t(key)))))),
-              React.createElement('div', { className: 'ic-set-section' },
-                React.createElement('div', { className: 'ic-set-head' }, t('settings.preferences')),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.milestones')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.milestonesHint'))),
-                  React.createElement('div', { className: 'ic-set-control' },
-                    React.createElement('div', { className: 'ic-seg' },
-                      [1, 2, 3, 4, 5].map(number => React.createElement('button', {
-                        key: number,
-                        type: 'button',
-                        className: number === values.milestoneCount ? 'on' : '',
-                        disabled: saving,
-                        onClick: () => update('milestoneCount', number),
-                      }, String(number)))))),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.expectation')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.expectationHint'))),
-                  null),
-                React.createElement('div', { className: 'ic-expect' },
-                  [
-                    ['perfect', t('settings.perfect'), t('settings.perfectDesc')],
-                    ['good', t('settings.good'), t('settings.goodDesc')],
-                    ['pass', t('settings.pass'), t('settings.passDesc')],
-                  ].map(([id, label, description]) => React.createElement('button', {
-                    key: id,
-                    type: 'button',
-                    className: values.expectation === id ? 'on' : '',
-                    disabled: saving,
-                    onClick: () => update('expectation', id),
-                  },
-                  React.createElement('b', null, label),
-                  React.createElement('span', null, description))))),
-              React.createElement('div', { className: 'ic-set-section' },
-                React.createElement('div', { className: 'ic-set-head' }, t('settings.qualityStandard')),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
+                    React.createElement('span', { className: 'ic-set-label' }, t('settings.qualityStandard')),
                     React.createElement('span', { className: 'ic-set-hint' }, t('settings.qualityStandardHint')))),
                 React.createElement('textarea', {
                   className: 'ic-input ic-quality-input',
@@ -2970,203 +3281,19 @@ window.__ModuleLoader__.load({
                   onChange: (event) => update('qualityStandard', event.target.value),
                 })),
               React.createElement('div', { className: 'ic-set-section' },
-                React.createElement('div', { className: 'ic-set-head' }, t('settings.toolTimeout')),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.toolTimeout')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.toolTimeoutHint'))),
-                  React.createElement('div', { className: 'ic-set-control' },
-                    React.createElement('input', {
-                      className: 'ic-input ic-input-num',
-                      type: 'number',
-                      min: 30,
-                      max: 3600,
-                      value: values.toolTimeoutSeconds,
-                      disabled: saving,
-                      onChange: (event) => update('toolTimeoutSeconds', event.target.value === '' ? 0 : Number(event.target.value)),
-                    }),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.seconds')),
-                    React.createElement('div', { className: 'ic-preset' },
-                      [180, 300, 600].map(number => React.createElement('button', {
-                        key: number,
-                        type: 'button',
-                        className: values.toolTimeoutSeconds === number ? 'on' : '',
-                        disabled: saving,
-                        onClick: () => update('toolTimeoutSeconds', number),
-                      }, String(number))))))),
-              React.createElement('div', { className: 'ic-set-section' },
-                React.createElement('div', { className: 'ic-set-head' }, t('settings.timer')),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.timeout')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.timeoutHint'))),
-                  React.createElement('div', { className: 'ic-set-control' },
-                    React.createElement('input', {
-                      className: 'ic-input ic-input-num',
-                      type: 'number',
-                      min: 5,
-                      max: 600,
-                      value: values.timeoutSeconds,
-                      disabled: saving,
-                      onChange: (event) => update('timeoutSeconds', event.target.value === '' ? 0 : Number(event.target.value)),
-                    }),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.seconds')),
-                    React.createElement('div', { className: 'ic-preset' },
-                      [30, 60, 90, 120].map(number => React.createElement('button', {
-                        key: number,
-                        type: 'button',
-                        className: values.timeoutSeconds === number ? 'on' : '',
-                        disabled: saving,
-                        onClick: () => update('timeoutSeconds', number),
-                      }, String(number))))))),
-              React.createElement('div', { className: 'ic-set-section' },
-                React.createElement('div', { className: 'ic-set-head' }, t('settings.review')),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.maxQuestions')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.maxQuestionsHint'))),
-                  React.createElement('div', { className: 'ic-set-control' },
-                    React.createElement('input', {
-                      className: 'ic-input ic-input-num',
-                      type: 'number',
-                      min: 1,
-                      max: 6,
-                      value: values.maxQuestions,
-                      disabled: saving,
-                      onChange: (event) => update('maxQuestions', event.target.value === '' ? 0 : Number(event.target.value)),
-                    }))),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.defaultEnabled')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.defaultEnabledHint'))),
-                  React.createElement('button', {
+                React.createElement('div', { className: 'ic-set-head' }, t('settings.files')),
+                React.createElement('div', { className: 'ic-set-files' },
+                  assets.map(([kind, label, path]) => React.createElement('button', {
+                    key: kind,
                     type: 'button',
-                    role: 'switch',
-                    'aria-checked': values.defaultEnabled,
-                    'aria-label': t('settings.defaultEnabled'),
-                    className: `ic-settings-switch${values.defaultEnabled ? ' on' : ''}`,
+                    className: 'ic-file-link',
+                    title: t('settings.openLocation'),
                     disabled: saving,
-                    onClick: () => update('defaultEnabled', !values.defaultEnabled),
-                  }, React.createElement('i'))),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.ledger')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.ledgerHint'))),
-                  React.createElement('button', {
-                    type: 'button',
-                    role: 'switch',
-                    'aria-checked': values.ledgerEnabled,
-                    'aria-label': t('settings.ledger'),
-                    className: `ic-settings-switch${values.ledgerEnabled ? ' on' : ''}`,
-                    disabled: saving,
-                    onClick: () => update('ledgerEnabled', !values.ledgerEnabled),
-                  }, React.createElement('i'))),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.supervision')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.supervisionHint'))),
-                  React.createElement('div', { className: 'ic-seg' },
-                    [['strict', 'settings.supervisionStrict'], ['advisory', 'settings.supervisionAdvisory']].map(([value, key]) =>
-                      React.createElement('button', {
-                        key: value,
-                        type: 'button',
-                        className: values.supervisionMode === value ? 'on' : '',
-                        disabled: saving,
-                        onClick: () => update('supervisionMode', value),
-                      }, t(key))))),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.auditAgent')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.auditAgentHint'))),
-                  React.createElement('button', {
-                    type: 'button',
-                    role: 'switch',
-                    'aria-checked': values.auditAgent,
-                    'aria-label': t('settings.auditAgent'),
-                    className: `ic-settings-switch${values.auditAgent ? ' on' : ''}`,
-                    disabled: saving,
-                    onClick: () => update('auditAgent', !values.auditAgent),
-                  }, React.createElement('i'))),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.supervisorAgent')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.supervisorAgentHint'))),
-                  React.createElement('button', {
-                    type: 'button',
-                    role: 'switch',
-                    'aria-checked': values.supervisorAgent,
-                    'aria-label': t('settings.supervisorAgent'),
-                    className: `ic-settings-switch${values.supervisorAgent ? ' on' : ''}`,
-                    disabled: saving,
-                    onClick: () => update('supervisorAgent', !values.supervisorAgent),
-                  }, React.createElement('i'))),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.errorRetry')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.errorRetryHint'))),
-                  React.createElement('button', {
-                    type: 'button',
-                    role: 'switch',
-                    'aria-checked': values.errorRetry,
-                    'aria-label': t('settings.errorRetry'),
-                    className: 'ic-settings-switch' + (values.errorRetry ? ' on' : ''),
-                    disabled: saving,
-                    onClick: () => update('errorRetry', !values.errorRetry),
-                  }, React.createElement('i'))),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.errorRetryLimit')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.errorRetryLimitHint'))),
-                  React.createElement('div', { className: 'ic-set-control' },
-                    React.createElement('input', {
-                      className: 'ic-input ic-input-num',
-                      type: 'number',
-                      min: 2,
-                      max: 8,
-                      value: values.errorRetryLimit,
-                      disabled: saving,
-                      onChange: (event) => update('errorRetryLimit', event.target.value === '' ? 0 : Number(event.target.value)),
-                    }))),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.autoRetrospective')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.autoRetrospectiveHint'))),
-                  React.createElement('button', {
-                    type: 'button',
-                    role: 'switch',
-                    'aria-checked': values.autoRetrospective,
-                    'aria-label': t('settings.autoRetrospective'),
-                    className: `ic-settings-switch${values.autoRetrospective ? ' on' : ''}`,
-                    disabled: saving,
-                    onClick: () => update('autoRetrospective', !values.autoRetrospective),
-                  }, React.createElement('i'))),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.ledgerPath')),
-                    React.createElement('span', { className: 'ic-set-hint' }, t('settings.ledgerPathHint'))),
-                  React.createElement('div', { className: 'ic-set-control' },
-                    React.createElement('input', {
-                      className: 'ic-input ic-set-path',
-                      type: 'text',
-                      value: values.ledgerPath,
-                      disabled: saving || !values.ledgerEnabled,
-                      onChange: (event) => update('ledgerPath', event.target.value),
-                    }))),
-                React.createElement('div', { className: 'ic-set-row' },
-                  React.createElement('div', { className: 'ic-set-copy' },
-                    React.createElement('span', { className: 'ic-set-label' }, t('settings.files'))),
-                  React.createElement('div', { className: 'ic-set-files' },
-                    assets.map(([kind, label, path]) => React.createElement('button', {
-                      key: kind,
-                      type: 'button',
-                      className: 'ic-file-link',
-                      title: t('settings.openLocation'),
-                      disabled: saving,
-                      onClick: () => openAsset(kind),
-                    },
-                    React.createElement('span', { className: 'ic-file-kind' }, label),
-                    React.createElement('span', { className: 'ic-file-path' }, path))))),
-                openError === '' ? null : React.createElement('div', { className: 'ic-settings-error' }, openError)))
+                    onClick: () => openAsset(kind),
+                  },
+                  React.createElement('span', { className: 'ic-file-kind' }, label),
+                  React.createElement('span', { className: 'ic-file-path' }, path)))),
+              openError === '' ? null : React.createElement('div', { className: 'ic-settings-error' }, openError)))
 
         const footer = ns === ''
           ? [
@@ -3177,36 +3304,27 @@ window.__ModuleLoader__.load({
                 onClick: close,
               }, t('settings.close')),
             ]
-          : settingsTab === 'current'
-            ? [
-                React.createElement('span', { key: 'spacer', className: 'ic-spacer' }),
-                React.createElement(RippleButton, {
-                  key: 'close-current',
-                  className: 'ic-btn ic-btn-primary',
-                  onClick: close,
-                }, t('settings.close')),
-              ]
-            : [
-                React.createElement(RippleButton, {
-                  key: 'reset',
-                  className: 'ic-btn ic-btn-ghost',
-                  disabled: saving,
-                  onClick: reset,
-                }, t('settings.reset')),
-                React.createElement('span', { key: 'spacer', className: 'ic-spacer' }),
-                React.createElement(RippleButton, {
-                  key: 'cancel',
-                  className: 'ic-btn ic-btn-ghost',
-                  disabled: saving,
-                  onClick: close,
-                }, t('settings.cancel')),
-                React.createElement(RippleButton, {
-                  key: 'save',
-                  className: 'ic-btn ic-btn-primary',
-                  disabled: saving || loading,
-                  onClick: save,
-                }, saving ? t('settings.saving') : saved ? t('settings.saved') : t('settings.save')),
-              ]
+          : [
+              React.createElement(RippleButton, {
+                key: 'reset',
+                className: 'ic-btn ic-btn-ghost',
+                disabled: saving,
+                onClick: reset,
+              }, t('settings.reset')),
+              React.createElement('span', { key: 'spacer', className: 'ic-spacer' }),
+              React.createElement(RippleButton, {
+                key: 'close',
+                className: 'ic-btn ic-btn-ghost',
+                disabled: saving,
+                onClick: close,
+              }, t('settings.close')),
+              React.createElement(RippleButton, {
+                key: 'save',
+                className: 'ic-btn ic-btn-primary',
+                disabled: saving || loading,
+                onClick: save,
+              }, saving ? t('settings.saving') : saved ? t('settings.saved') : t('settings.save')),
+            ]
 
         return React.createElement(ModalShell, { onBackdrop: close }, PanelShell({
           t,
@@ -4695,6 +4813,19 @@ window.__ModuleLoader__.load({
             .catch(() => {})
           return () => { alive = false }
         }, 'dsh-info-check: language preference')
+
+        const PluginSettingsPage = createPluginSettingsPage(ctx)
+        ctx.effect(() => ctx.slots.inject('plugins.bundle.config', () => {
+          try {
+            return ctx.slots.register({
+              name: 'plugins.bundle.config',
+              key: 'dsh-info-check',
+            }, PluginSettingsPage)
+          } catch (error) {
+            console.warn('[dsh-info-check] plugin settings page registration failed.', error)
+            return () => {}
+          }
+        }), 'dsh-info-check: plugin page settings')
 
         ctx.effect(() => ctx.slots.inject('conversation.composer', () => {
           try {

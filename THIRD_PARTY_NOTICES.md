@@ -4,9 +4,14 @@
 
 ## Runtime peer
 
-- `@deepseek-ai/dsh-client-ui-conversation` — MIT License (verified from the npm registry package metadata for 0.4.0-rc.1)
+- `@deepseek-ai/dsh-client-ui-conversation` — MIT License (verified from the npm registry package metadata for 0.4.0-rc.2)
   - Copyright DeepSeek
   - Used as the DSH client conversation peer at runtime.
+  - https://github.com/deepseek-ai/deepseek-harness
+
+- `@deepseek-ai/dsh-client-ui-plugin-manager` — MIT License (verified from the npm registry package metadata for 0.4.0-rc.2)
+  - Copyright DeepSeek
+  - Used as the plugin page settings host at runtime.
   - https://github.com/deepseek-ai/deepseek-harness
 
 - `@kenz1117/dsh-ui-usage-billing` — MIT License

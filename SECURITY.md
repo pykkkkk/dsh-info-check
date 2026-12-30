@@ -32,5 +32,5 @@ Node built-ins and its own `lib/pure.js`.
 
 ## Supported versions
 
-Tested with DSH `0.4.0-rc.1`. `engines.dsh` pins the supported range to
-`^0.4.0-rc.1`.
+Tested with DSH `0.4.0-rc.2`. `engines.dsh` pins the supported range to
+`^0.4.0-rc.2`, which covers `0.4.0` and later `0.4.x`.
